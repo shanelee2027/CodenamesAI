@@ -47,7 +47,17 @@ Change in V = game-weighted mean |V_t − V_{t−1}|. Two bootstrap resamples (o
 
 Sign test on the 118 boards one side won twice: p = 5e-6. The win comes with about three times the assassin rate. gpt-oss is the guesser the GBT was trained on, so this is not the paper's protocol.
 
+## Against the Sonnet spymaster, Sonnet guessing (thesis Section 5)
+
+Full search (`shortlist=1000000000 gpu_trees=True`), the same 100 test-word boards and protocol as the GBT spymaster's Section 4 match, both seatings (label `gbtw-full-vs-sonnet-test-p1`, 2026-11-27, ~$4.86):
+
+| | win% | 95% CI over boards | boards won both | assassin | mean number | own words per clue | own% |
+|---|---|---|---|---|---|---|---|
+| gbt_win_value (V_4) | **60.5%** | [54.0, 67.0] | 34 | 8.0% | 2.46 | 1.89 | 83.5% |
+| Sonnet 5.5 spymaster | 39.5% | | 13 | 9.0% | 2.32 | 1.81 | 84.1% |
+
+Sign test p = 0.003. The expected-reward GBT spymaster won 49.0% on the same boards; paired by board, +11.5 points [+4.0, +18.5].
+
 ## Not measured yet
 
-- Any game with Sonnet guessing. A Sonnet match (against the Sonnet spymaster, Sonnet guessing, test-word boards, as for the GBT spymaster) is about $9 of Anthropic spend and needs approval.
 - V reads only the score, not which words are left.
