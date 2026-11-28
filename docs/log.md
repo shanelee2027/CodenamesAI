@@ -8414,3 +8414,7 @@ Two structures were possible. (a) A new subclass of `GbtWinValueSpymaster` that 
 **Match** (label `gbtla-vs-gbtw-test-p1`): gbt_reply_lookahead vs gbt_win_value, both shortlist 1000 with GPU trees, 300 boards from the 250 test words, both seatings, gpt-oss-120b (low) guessing, 6 workers x 8 threads. Backup `cache/backups/llm_store_20261128_pre_gbtla_vs_gbtw_gptoss.db`; spend watchdog at $16.00 November usage (start $15.36).
 
 Expected: a small gain, a few points at most. On the old pipeline the same idea gave +2.7 [-0.1, +5.4] on simulated boards and +3.9 [-2.8, +10.6] with gpt-oss, and gpt-oss is only an approximation of the opponent model the lookahead assumes.
+
+**Result.** 28 minutes, November usage $15.36 -> $15.49 (about $0.13), no board discarded. **gbt_reply_lookahead wins 47.7% [44.3, 50.8]** (95% bootstrap over boards) against gbt_win_value; boards won in both seatings 43 against 57, split 200, sign test p = 0.19. As A 45.0% vs 49.7%, as B 50.3% vs 55.0%. Lookahead: mean number 2.65, 1.85 own words per clue, 79.8% own, assassin in 11.2% of its games; gbt_win_value: 2.61, 1.87, 80.9%, 8.5%. The opening differed on 107 of 300 boards (mean opening number 3.12 vs 3.07).
+
+Expected: a small gain. Found: no gain, a point estimate 2.3 points below even, and the interval excludes the old pipeline's +2.7/+3.9. Not adopted; docs/versions/gbt_reply_lookahead.md.

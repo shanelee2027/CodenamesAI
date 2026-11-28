@@ -11,6 +11,9 @@ One doc per model, named for the model — see `CLAUDE.md`'s naming rule
 - [`gbt_win_value`](gbt_win_value.md): the GBT spymaster (`fresh_split_listener`)
   scored by the probability of winning, V by policy iteration in self-play
   against a simulated GBT guesser (thesis Section 5).
+- [`gbt_reply_lookahead`](gbt_reply_lookahead.md): `gbt_win_value` with a
+  one-move lookahead at the opponent's best reply on each after-board. Lost
+  to `gbt_win_value` with gpt-oss (47.7%); not adopted.
 - [`association_listener`](association_listener.md): the incumbent retrained
   with free-association counts, plus a pass priced on the absolute level they
   give.
