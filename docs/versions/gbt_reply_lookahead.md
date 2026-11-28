@@ -59,6 +59,32 @@ probability per outcome) is the same size as that model's errors; and the
 opponent's W is a max over 30 clues, which the offset corrects only on
 average.
 
+## Result: the simulated GBT guesser
+
+The diagnostic for why it lost: the same match with `sim:fresh_split`, which
+samples each pick from the GBT with its per-pick temperatures, so the
+lookahead's model of the guesser is exactly true (and its model of the
+opponent spymaster was true in both matches). 400 boards from the test words,
+both seatings (label `gbtla-vs-gbtw-sim-test` in cache/selfplay_games.db),
+36 minutes, no API calls.
+
+| | gbt_reply_lookahead | gbt_win_value |
+|---|---|---|
+| Win rate | **52.2%** [49.1, 55.3] | 47.8% |
+| As A / as B | 49.0% / 55.5% | 44.5% / 51.0% |
+| Assassin (share of its games) | 9.4% | 10.9% |
+| Mean number | 2.60 | 2.61 |
+
+Boards won in both seatings 86 against 68, split 246 (p = 0.17); the opening
+differed on 133 of 400 boards.
+
+So where its model is right the lookahead gains about 2 points, not
+significant, as on the old pipeline (+2.7 [-0.1, +5.4]); with gpt-oss it
+loses about 2. Read together: the effect it captures is small even when its
+model is exact (it only re-ranks W's best six pairs, and most turns are not
+ones where a blocker matters), and the GBT's errors about gpt-oss are enough
+to turn that small gain into a small loss.
+
 ## Open
 
 Not adopted. The paper model stays gbt_win_value.
