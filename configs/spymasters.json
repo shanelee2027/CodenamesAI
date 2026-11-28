@@ -428,6 +428,21 @@
    "roles": [
     "exploration"
    ]
+  },
+  {
+   "_comment": "gbt_win_value with a one-move lookahead: the best 6 (clue, number) pairs of its search are re-valued by enumerating each turn's probable outcomes (the GBT with its per-pick temperatures) and working out the opponent's reply on each after-board, the opponent taken to be gbt_win_value (its top 30 clues from one search per move, W recomputed with the revealed words dropped). An outcome's value is 1 - the opponent's best W, centred on V by cache/reply_offset_gbt.npz, instead of V's board-blind average. docs/versions/gbt_reply_lookahead.md.",
+   "name": "gbt_reply_lookahead",
+   "type": "gbt_reply_lookahead",
+   "params": {
+    "shortlist": 1000,
+    "sigma": 1.5,
+    "max_rarity": 10.0,
+    "value_path": "cache/policy_iteration/gbt/V_round4.npz"
+   },
+   "trained": true,
+   "roles": [
+    "exploration"
+   ]
   }
 ]
 }
