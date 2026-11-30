@@ -8422,3 +8422,17 @@ Expected: a small gain. Found: no gain, a point estimate 2.3 points below even, 
 **Diagnostic: the same match with the simulated GBT guesser** (user's go-ahead; label `gbtla-vs-gbtw-sim-test` in cache/selfplay_games.db). 400 test-word boards, both seatings, `sim:fresh_split`, 6 workers, 36 minutes, no API calls. Here the lookahead's models of both the guesser and the opponent spymaster are exact. **gbt_reply_lookahead wins 52.2% [49.1, 55.3]**; boards both ways 86 against 68, split 246, p = 0.17; assassin 9.4% vs 10.9%; opening differed on 133 of 400 boards.
 
 Expected: if it gained clearly here, the gpt-oss loss is the guesser model; if not, the effect is small or the code is wrong. Found: in between, a small gain like the old pipeline's (+2.7), about 4.5 points above the gpt-oss result. The effect is small even with an exact model, and model error against gpt-oss is enough to undo it.
+
+## 2026-11-30 — gbt_endgame_guess: clue fewer words, guess the last at random
+
+The user's idea: at 3 own words against the opponent's 1, a clue linking all 3 may be hopeless while one linking 2 is easy; clue the 2 and have the guesser take one more guess at random. If the turn just stops, the opponent almost surely wins. Test it without changing any LLM prompt.
+
+First, what gbt_win_value already does there (its 600 gpt-oss games in `gbtw-vs-gbt-test-p2` and `gbtla-vs-gbtw-test-p1`): with the opponent at one word it always announced every word it had left (a = 1..6, 525 turns). At 3 v 1 (118 turns) gpt-oss found the first two 49% of the time and the third, given those, 28% (a blind guess among the ~8.4 words left: 12%); it won 14% from there. So it already plays "go for it", with the third pick informed by the clue.
+
+What it cannot do is announce 2 and still guess a third: the engine gives exactly the announced number of guesses. Two structures for the extra guess: (a) a wrapper guesser, which the arena cannot give one side only (one `--guesser` for both); (b) a rule in `play_turn` switched on by the spymaster, a team convention. (b): `endgame_random_guess` in codenames/game.py. When the opponent has exactly one word left and the guesser has found every announced word with own words left, one unrevealed word is revealed uniformly at random, seeded by the board (reruns repeat it). No other spymaster sets the flag, so no other result changes. It is one extra guess, the standard +1, not guessing to the end.
+
+`codenames/spymasters/gbt_endgame_guess.py`: gbt_win_value whose W(c, k), with the opponent at one word and k below our words left, replaces "find all k and stop" (1 - V(1, a - k)) by the expectation over the random guess: ours (win if it was the last, else 1 - V(1, a - k - 1)), neutral (as stopping), the opponent's word or the assassin (0). Tests: tests/test_gbt_endgame_guess.py (the rule fires only with the flag and one opponent word; W by hand).
+
+**Match** (label `gbteg-vs-gbtw-test-p1`): gbt_endgame_guess vs gbt_win_value, both shortlist 1000 with GPU trees, the same 300 test-word boards, both seatings, gpt-oss-120b (low), 6 workers x 8 threads. The two play identically until the opponent is at one word, so most guesser calls come from the store. Backup `cache/backups/llm_store_20261130_pre_gbteg_vs_gbtw_gptoss.db`; spend watchdog $16.00 (start $15.49).
+
+Expected: a small effect, since a random guess (about 1 in 8, with 2 in 8 of losing on the spot) is weaker than gpt-oss's third pick under a stretched clue (28%), so the spymaster should choose it only where no clue reaches all words.

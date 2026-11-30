@@ -443,6 +443,21 @@
    "roles": [
     "exploration"
    ]
+  },
+  {
+   "_comment": "gbt_win_value with an endgame convention: when the opponent has one word left and the guesser has found every word the clue announced with own words still to find, one more word is revealed at random (codenames/game.py, endgame_random_guess). The spymaster's W(c, k) counts that guess, so it may clue fewer words than it has left. docs/versions/gbt_endgame_guess.md.",
+   "name": "gbt_endgame_guess",
+   "type": "gbt_endgame_guess",
+   "params": {
+    "shortlist": 1000,
+    "sigma": 1.5,
+    "max_rarity": 10.0,
+    "value_path": "cache/policy_iteration/gbt/V_round4.npz"
+   },
+   "trained": true,
+   "roles": [
+    "exploration"
+   ]
   }
 ]
 }

@@ -21,10 +21,19 @@ offer it (OpenAICompatGuesser(allow_stop=True)) ever returns STOP -- it is
 not a board word -- so for every other guesser this rule never fires and the
 arena is "exactly n guesses" as before. STOP ranked first is a pass: the turn
 ends with nothing guessed and reward 0.
+
+**The endgame random guess.** A spymaster with `endgame_random_guess = True`
+plays with a team convention (docs/versions/gbt_endgame_guess.md): when the
+opponent has exactly one word left and the guesser has found every word the
+clue announced with own words still to find, one more word is revealed,
+drawn uniformly at random from the unrevealed words (`endgame_guess`). The
+guesser is not asked; the draw is seeded by the board so reruns repeat it.
+No other spymaster sets the flag, so for them the rule never fires.
 """
 
 from __future__ import annotations
 
+import random
 from dataclasses import dataclass, field
 from typing import TYPE_CHECKING
 
@@ -133,8 +142,31 @@ def play_turn(
             result.ended_reason = "own_words_complete"
             return result
 
+    if (not stopped and getattr(spymaster, "endgame_random_guess", False)
+            and board.remaining(Role.OPPONENT) == 1):
+        word = endgame_guess(board)
+        role = board.reveal(word)
+        result.guesses.append((word, role))
+        result.reward += ROLE_REWARD[role]
+        if role == Role.ASSASSIN:
+            result.ended_reason = "assassin"
+            return result
+        if role != Role.OWN:
+            result.ended_reason = role.value
+            return result
+        if board.remaining(Role.OWN) == 0:
+            result.ended_reason = "own_words_complete"
+            return result
+
     result.ended_reason = "stopped" if stopped else "exhausted_guesses"
     return result
+
+
+def endgame_guess(board) -> str:
+    """One unrevealed word, uniformly at random, seeded by the board's words
+    and what is revealed (a str seed hashes the same in every process)."""
+    left = sorted(w for w in board.words if not board.is_revealed(w))
+    return random.Random("|".join(sorted(board.words)) + "#" + "|".join(sorted(board.revealed))).choice(left)
 
 
 @dataclass
