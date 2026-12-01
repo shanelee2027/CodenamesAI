@@ -427,6 +427,17 @@ SPYMASTERS.update({
                  "expected reward. V(a, b) is V_4 from policy iteration: self-play on the 150 tuning words with a "
                  "simulated guesser that samples from the GBT, logistic fit. The Gaussian at sigma 1.5 shortlists "
                  "1000 clues. The value shown is W; the listing is the GBT's first-pick probabilities."},
+    # The same model plus the +1 after a slip; it reads the page's clue
+    # history (codenames/spymasters/gbt_slip_recovery.py).
+    "gbt_slip_recovery": {
+        "label": "GBT + policy iteration + slip recovery (history-aware)", "paper": True, "listener": True,
+        "registry": "gbt_slip_recovery", "overrides": {}, "score_is": "win",
+        "model": "listener_gbt_fresh_split.txt",
+        "needs": ["listener_gbt_fresh_split.meta.json", "policy_iteration/gbt/V_round4.npz"],
+        "about": "The GBT spymaster + policy iteration, reading the game's history. When our last turn ended on "
+                 "a wrong word, it estimates the chance that click was a slip (slip rate 0.2 assumed) and which "
+                 "word was meant, and counts the +1 on that word after a clean turn in W. So it may clue other "
+                 "words and leave that one to the +1. Not in the paper. The value shown is W with the +1."},
 })
 
 # Clue computation holds one lock: LightGBM and the tensor are shared, and a

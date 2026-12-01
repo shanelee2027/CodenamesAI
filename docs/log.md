@@ -8464,3 +8464,5 @@ The CPSC 490 poster template (the user's upload) is in `poster/poster_template.p
 
 - **Full pairing** (label `gbtslip-pair-sim-e20`, 1,000 test-word boards, both seatings, simulated GBT guesser, 57 minutes, free): gbt_slip_recovery + recovering guesser against gbt_win_value + non-recovering guesser. **51.1% [49.5, 52.8]**; boards both ways 144 against 121, split 735, p = 0.18. The +1 was taken 333 times in 2,000 games, ours 296 (89%). Expected: about +1 point from the recovered words. Found: +1.1, not significant at this size.
 - Next: the guesser's recovery alone (gbt_win_value on both sides, one guesser recovering; label `gbtslip-recover-sim-e20`), to split the gain between the guesser and the spymaster.
+
+**Play server** (user's request: playtest the history-aware model). `scripts/tools/play_server.py` gains the entry `gbt_slip_recovery` (shown with the paper models). The page already sends the game's clue history with each clue request and allows number + 1 guesses, so nothing else changed. Smoke: a clue with an empty history and one after a turn ending on a neutral both return; about 10 s per clue while the arena match holds cores 0-7.
