@@ -61,4 +61,25 @@ that is worth more than clueing the leftover again.
 
 ## Results
 
-Pending: the simulated GBT guesser (free) at e = 0.2, then gpt-oss.
+**Simulated GBT guesser, e = 0.2** (free; the spymaster's model of the guesser
+is exact here, so this is the best case). 400 test-word boards, both
+seatings, 23 minutes. Both teams use the slipping guesser.
+
+| | gbt_slip_recovery | gbt_win_value |
+|---|---|---|
+| win rate | **50.2% [47.9, 52.5]** | 49.8% |
+| turns with a remembered word from the last turn | 353 | 375 |
+| of those, the clue re-targets it (found within the number) | **96 (27%)** | 165 (44%) |
+| +1 taken | 114 | 42 |
+| +1 was ours | 102 (89%) | 30 (71%) |
+| mean number | 2.53 | 2.64 |
+
+Boards won both ways 46 against 44, split 310 (sign test p = 0.92).
+
+The behaviour changes as intended: the model re-clues the remembered word
+much less often and lets the +1 take it, and the +1 lands on our word 89% of
+the time. The win rate does not move. A remembered word comes up on about
+one turn in eight, the model changes its clue on a fraction of those, and
+each change is worth a little either way (the +1 needs a clean turn, which
+re-clueing does not), so the total is far below what 400 boards can detect
+(about +-2.3 points).
