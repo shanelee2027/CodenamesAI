@@ -83,3 +83,22 @@ one turn in eight, the model changes its clue on a fraction of those, and
 each change is worth a little either way (the +1 needs a clean turn, which
 re-clueing does not), so the total is far below what 400 boards can detect
 (about +-2.3 points).
+
+**Whole pairings, simulated GBT guesser, e = 0.2** (1,000 test-word boards,
+both seatings; both teams' guessers slip, only one recovers). A paired
+bootstrap over boards gives the differences.
+
+| match (recovering side first) | win rate | +1 taken (ours) | remembered word re-clued |
+|---|---|---|---|
+| gbt_slip_recovery + recovering vs gbt_win_value + not recovering | **51.1% [49.5, 52.8]** | 333 (89%) | 222 / 958 (23%) |
+| gbt_win_value + recovering vs gbt_win_value + not recovering | **50.3% [49.7, 51.0]** | 115 (65%) | 408 / 984 (41%) |
+
+Boards won both ways 144 against 121 (p = 0.18) and 26 against 19 (p = 0.37).
+The second interval is narrow because both sides are the same spymaster with a
+seeded guesser, so the two seatings of a board mostly mirror each other.
+
+So of the full pairing's +1.1 points, the guesser's recovery alone gives about
++0.3 and the spymaster planning for it +0.8 [-0.8, +2.4] (paired over boards).
+Neither is significant. Planning triples how often the +1 is taken and makes it
+land on our word more often, but a remembered word comes up on about one turn
+in eight, so the total stays near one point.
