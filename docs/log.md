@@ -8459,3 +8459,8 @@ Next: the simulated match at e = 0.2, 400 test-word boards, free (label `gbtslip
 ## 2026-12-01 — Poster
 
 The CPSC 490 poster template (the user's upload) is in `poster/poster_template.pptx`. `poster/make_figures.py` draws three figures (the paper's example board, redrawn; win rate against Sonnet for the three spymasters with the paper's intervals; V_4 as in Table 3). `poster/build_poster.py` fills the template, keeping its fonts and sizes, and writes `poster/poster.pptx`. All content is from the thesis. No renderer is installed here (no LibreOffice), so the layout was checked by estimated text heights only: the "Modelling the guesser" text and the board caption are the tightest fits.
+
+**Whole pairings** (user's request: a pairing that uses the +1 against one that does not). Both teams' guessers slip at e = 0.2; only one recovers. Two structures were weighed for the comparison: one shared guesser (cannot express it) or a guesser per side (`--vs-guesser`, the guesser follows its spymaster across seatings; chosen). `slip:<rate>:norecover:<guesser>` slips identically and never remembers.
+
+- **Full pairing** (label `gbtslip-pair-sim-e20`, 1,000 test-word boards, both seatings, simulated GBT guesser, 57 minutes, free): gbt_slip_recovery + recovering guesser against gbt_win_value + non-recovering guesser. **51.1% [49.5, 52.8]**; boards both ways 144 against 121, split 735, p = 0.18. The +1 was taken 333 times in 2,000 games, ours 296 (89%). Expected: about +1 point from the recovered words. Found: +1.1, not significant at this size.
+- Next: the guesser's recovery alone (gbt_win_value on both sides, one guesser recovering; label `gbtslip-recover-sim-e20`), to split the gain between the guesser and the spymaster.
