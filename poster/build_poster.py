@@ -7,8 +7,10 @@ names (three "Google Shape;132;p25" section groups, two chart groups). The
 text keeps the template's fonts and sizes: headers Encode Sans Condensed
 10 pt bold in navy, body Open Sans 7 pt, the findings box white on navy.
 The placeholder photo and the two sample-chart pictures are removed and the
-figures are placed as pictures in their own positions; the middle column's
-top text box is shortened so the board can be larger.
+figures are placed as pictures in their own positions. The layout is moved
+from the template's so each figure sits by its text: left, the game, the
+example board, LLMs as guessers; middle, the guesser model, playing to win,
+V; right, a two-row findings box, the win-rate chart, results.
 
 Content is from the thesis (Codenames Spymaster Agents for Human Guessers).
 
@@ -49,7 +51,8 @@ SECTIONS = {
     ]),
     "llm": ("LLMS AS STAND-IN GUESSERS", [
         "Earlier agents pair a spymaster with a guesser built on the same word embeddings, so the "
-        "spymaster overfits to its partner and can confuse a human.",
+        "spymaster overfits to its partner and can confuse a human. A word2vec spymaster may clue SLUG "
+        "with duke, which a word2vec guesser gets right but a human most likely would not.",
         "We let an LLM guess instead and optimize only the spymaster. We train against gpt-oss-120b "
         "and evaluate with Claude Sonnet 5.5, so the spymaster is never tuned to the guesser it is "
         "tested with.",
@@ -72,21 +75,17 @@ SECTIONS = {
         "regression, repeat.",
     ]),
     "results": ("RESULTS", [
-        "Against Claude Sonnet 5.5 as the opposing spymaster, with Sonnet guessing for both teams, "
-        "each step helps: 34.0% for the Gaussian spymaster, 49.0% for the GBT and 60.5% with policy "
-        "iteration (100 boards, each played twice).",
-        "The GBT spymaster is cautious, revealing the assassin in only 2.5% of games. Playing for wins "
-        "makes it bolder (mean number 1.96 \u2192 2.46), and it wins more.",
+        "Each step raises the win rate against Sonnet as the opposing spymaster, with Sonnet guessing "
+        "for both teams (100 boards, each played twice).",
+        "The GBT spymaster wins by caution, revealing the assassin in only 2.5% of games. Playing for "
+        "wins makes it bolder (mean number 1.96 \u2192 2.46, assassin 8.0%), and it wins more.",
         "Next: games with human guessers.",
     ]),
 }
 
 FINDINGS = ("KEY FINDINGS", [
     ("60.5%", "win rate against Claude Sonnet 5.5 as the opposing spymaster"),
-    ("11,145", "candidate clues scored on every turn"),
-    ("72", "features in the guesser model"),
-    ("29,541", "board states ranked by gpt-oss for training"),
-    ("4", "rounds of policy iteration for V to converge"),
+    ("+11.5 points", "from playing to win instead of for words (49.0% \u2192 60.5%, same boards)"),
 ])
 
 CAPTION = ("An example board from the spymaster's view: red moves first, tan words are neutral and black "
@@ -96,12 +95,27 @@ CHART_TITLES = ["Win rate against Claude Sonnet 5.5", "Learned win probability V
 
 # Pictures: (file, rId, (x, y, w, h) in inches, alt text). Sizes match make_figures.SIZES.
 PICTURES = [
-    ("example_board.png", "rIdPoster1", (3.55, 3.07, 2.70, 1.67), "An example Codenames board from the spymaster's view"),
-    ("win_rates.png", "rIdPoster2", (6.64, 1.68, 2.78, 1.42), "Bar chart: win rate against Claude Sonnet 5.5 for the Gaussian spymaster (34.0%), the GBT spymaster (49.0%) and the GBT with policy iteration (60.5%), with 95% intervals"),
-    ("value_heatmap.png", "rIdPoster3", (6.62, 3.47, 2.78, 1.48), "Heatmap of the learned win probability V4(a, b)"),
+    ("example_board.png", "rIdPoster1", (0.34, 3.10, 2.50, 1.55), "An example Codenames board from the spymaster's view"),
+    ("win_rates.png", "rIdPoster2", (6.64, 2.88, 2.78, 2.20), "Bar chart: win rate against Claude Sonnet 5.5 for the Gaussian spymaster (34.0%), the GBT spymaster (49.0%) and the GBT with policy iteration (60.5%), with 95% intervals"),
+    ("value_heatmap.png", "rIdPoster3", (3.49, 5.17, 2.78, 1.48), "Heatmap of the learned win probability V4(a, b)"),
 ]
-CAPTION_BOX = (3.42, 4.78, 2.96, 0.48)
-MIDDLE_TOP_BODY_HEIGHT = 1.30     # inches; was 1.77, the board sits below it
+CAPTION_BOX = (0.15, 4.70, 2.96, 0.55)          # under the board
+HEATMAP_CAPTION = ("The chance that the team to move wins with a words left against b, after 4 rounds of "
+                   "self-play. W uses it to value the board a turn leaves.")
+HEATMAP_CAPTION_BOX = (3.42, 6.68, 2.96, 0.40)
+MIDDLE_TOP_BODY_HEIGHT = 1.40     # inches; was 1.77, Playing to Win sits below it
+
+# Where things move (inches): top-level groups by (name, occurrence) -> new top-left,
+# and the findings box (navy rectangle and its text) -> (x, y, w, h).
+MOVE_GROUPS = {("Google Shape;132;p25", 1): (3.41, 3.20),     # Playing to Win, under Modelling
+               ("Google Shape;142;p25", 1): (3.49, 4.95),     # heatmap title, under Playing to Win
+               ("Google Shape;142;p25", 0): (6.64, 2.62),     # win-rate title, under the findings box
+               ("Google Shape;153;p25", 0): (6.54, 5.30)}     # Results, under the larger chart
+# Body text boxes shortened so they end above the figure below them (inches).
+BODY_HEIGHTS = {("Google Shape;132;p25", 0, "Google Shape;136;p25"): 1.30,    # The Game, above the board
+                ("Google Shape;132;p25", 1, "Google Shape;136;p25"): 1.38}    # Playing to Win, above V
+FINDINGS_RECT = (6.62, 1.47, 2.85, 0.98)
+FINDINGS_TEXT = (6.72, 1.54, 2.66, 0.88)
 
 # -- XML helpers ----------------------------------------------------------------
 
@@ -168,6 +182,29 @@ def emu(v: float) -> str:
     return str(round(v * EMU))
 
 
+def place(el, x: float, y: float, w: float | None = None, h: float | None = None) -> None:
+    """Top-level shape or group: new top-left (and size, for a shape). A group's
+    children follow its offset, since they are placed relative to chOff."""
+    xf = el.getElementsByTagName("a:xfrm")[0]
+    off = xf.getElementsByTagName("a:off")[0]
+    off.setAttribute("x", emu(x))
+    off.setAttribute("y", emu(y))
+    if w is not None:
+        ext = xf.getElementsByTagName("a:ext")[0]
+        ext.setAttribute("cx", emu(w))
+        ext.setAttribute("cy", emu(h))
+
+
+def caption_box(template, sid: str, name: str, box, text: str):
+    """A copy of the template's caption text box at `box`, holding `text` in italics."""
+    c = template.cloneNode(True)
+    c.getElementsByTagName("p:cNvPr")[0].setAttribute("id", sid)
+    c.getElementsByTagName("p:cNvPr")[0].setAttribute("name", name)
+    place(c, *box)
+    set_text(c, [para(run(text, rpr(700)).replace('lang="en-US"', 'lang="en-US" i="1"'), '<a:pPr algn="just"/>')])
+    return c
+
+
 # -- build ----------------------------------------------------------------------
 
 
@@ -232,20 +269,21 @@ def build() -> None:
             remove(find(g, "p:sp", n))
         remove(find(g, "p:pic", "Google Shape;143;p25"))
 
-    # The photo slot: replaced by the board and a caption at the top level.
+    # The photo slot: replaced by the board (left column) and captions at the top level.
     photo = find(doc, "p:grpSp", "Google Shape;137;p25")
-    caption = find(photo, "p:sp", "Google Shape;139;p25").cloneNode(True)
+    template_caption = find(photo, "p:sp", "Google Shape;139;p25")
+    tree.appendChild(caption_box(template_caption, "2001", "Board caption", CAPTION_BOX, CAPTION))
+    tree.appendChild(caption_box(template_caption, "2010", "Heatmap caption", HEATMAP_CAPTION_BOX, HEATMAP_CAPTION))
     remove(photo)
-    caption.getElementsByTagName("p:cNvPr")[0].setAttribute("id", "2001")
-    caption.getElementsByTagName("p:cNvPr")[0].setAttribute("name", "Board caption")
-    x, y, w, h = CAPTION_BOX
-    cx = xfrm_of(caption)
-    cx.getElementsByTagName("a:off")[0].setAttribute("x", emu(x))
-    cx.getElementsByTagName("a:off")[0].setAttribute("y", emu(y))
-    cx.getElementsByTagName("a:ext")[0].setAttribute("cx", emu(w))
-    cx.getElementsByTagName("a:ext")[0].setAttribute("cy", emu(h))
-    set_text(caption, [para(run(CAPTION, rpr(700)).replace('lang="en-US"', 'lang="en-US" i="1"'), '<a:pPr algn="just"/>')])
-    tree.appendChild(caption)
+
+    # The new layout.
+    for (gname, nth), (x, y) in MOVE_GROUPS.items():
+        place(find(doc, "p:grpSp", gname, nth), x, y)
+    for (gname, nth, body), h in BODY_HEIGHTS.items():
+        g = find(doc, "p:grpSp", gname, nth)
+        set_child_height(g, find(g, "p:sp", body), h)
+    place(find(doc, "p:sp", "Rectangle 22"), *FINDINGS_RECT)
+    place(find(doc, "p:sp", "Google Shape;151;p25"), *FINDINGS_TEXT)
 
     rel_root = rels.documentElement
     for k, (fname, rid, (x, y, w, h), alt) in enumerate(PICTURES):

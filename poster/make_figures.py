@@ -72,7 +72,7 @@ def win_rates(w: float, h: float) -> None:
     lo = np.array([28.0, 42.5, 54.0])
     hi = np.array([40.0, 55.5, 67.0])
     fig, ax = plt.subplots(figsize=(w, h))
-    fig.subplots_adjust(left=0.13, right=0.98, top=0.95, bottom=0.21)
+    fig.subplots_adjust(left=0.13, right=0.98, top=1 - 0.06 / h, bottom=0.30 / h)
     x = np.arange(3)
     ax.bar(x, rate, width=0.55, color=["#8A9BC0", "#4A6194", NAVY], zorder=2)
     ax.errorbar(x, rate, yerr=[rate - lo, hi - rate], fmt="none", ecolor=INK, elinewidth=0.6, capsize=2,
@@ -117,7 +117,7 @@ def value_heatmap(w: float, h: float) -> None:
 
 
 # Sizes on the slide (inches); build_poster.py uses the same numbers.
-SIZES = {"example_board": (2.70, 1.67), "win_rates": (2.78, 1.42), "value_heatmap": (2.78, 1.48)}
+SIZES = {"example_board": (2.50, 1.55), "win_rates": (2.78, 2.20), "value_heatmap": (2.78, 1.48)}
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)
