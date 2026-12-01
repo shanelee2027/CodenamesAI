@@ -14,6 +14,9 @@ One doc per model, named for the model — see `CLAUDE.md`'s naming rule
 - [`gbt_reply_lookahead`](gbt_reply_lookahead.md): `gbt_win_value` with a
   one-move lookahead at the opponent's best reply on each after-board. Lost
   to `gbt_win_value` with gpt-oss (47.7%); not adopted.
+- [`gbt_endgame_guess`](gbt_endgame_guess.md): `gbt_win_value` with an
+  endgame convention (opponent at one word: clue fewer, guess one more at
+  random). Chosen on 6% of endgame turns; 50.5%, not adopted.
 - [`association_listener`](association_listener.md): the incumbent retrained
   with free-association counts, plus a pass priced on the absolute level they
   give.
