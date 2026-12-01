@@ -65,6 +65,7 @@ from codenames.spymasters.centroid import CentroidSpymaster
 from codenames.spymasters.expected_words import ExpectedWordsSpymaster
 from codenames.spymasters.gaussian_win_value import GaussianWinValueSpymaster
 from codenames.spymasters.gbt_endgame_guess import GbtEndgameGuessSpymaster
+from codenames.spymasters.gbt_slip_recovery import GbtSlipRecoverySpymaster
 from codenames.spymasters.gbt_reply_lookahead import GbtReplyLookaheadSpymaster
 from codenames.spymasters.gbt_win_value import GbtWinValueSpymaster
 from codenames.spymasters.gptoss_reward_policy import GptossRewardPolicySpymaster
@@ -102,6 +103,7 @@ SPYMASTER_CLASSES: dict[str, type[Spymaster]] = {
     "gbt_win_value": GbtWinValueSpymaster,
     "gbt_reply_lookahead": GbtReplyLookaheadSpymaster,
     "gbt_endgame_guess": GbtEndgameGuessSpymaster,
+    "gbt_slip_recovery": GbtSlipRecoverySpymaster,
     "leftover_plus_one_listener": LeftoverPlusOneListenerSpymaster,
     "profile_temperature_listener": ProfileTemperatureListenerSpymaster,
     "within_turn_listener": WithinTurnListenerSpymaster,

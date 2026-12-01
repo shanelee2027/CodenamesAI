@@ -8438,3 +8438,18 @@ What it cannot do is announce 2 and still guess a third: the engine gives exactl
 Expected: a small effect, since a random guess (about 1 in 8, with 2 in 8 of losing on the spot) is weaker than gpt-oss's third pick under a stretched clue (28%), so the spymaster should choose it only where no clue reaches all words.
 
 **Result.** 21 minutes, about $0.02. **gbt_endgame_guess wins 50.5% [49.7, 51.3]**; boards both ways 5 against 2, 293 split, p = 0.45. It chose the convention on 12 of its 208 endgame turns (3 v 1 as 2: 7; 4 v 1 as 3: 4; 5 v 1 as 4: 1); 6 random guesses were taken, 2 ours and 4 neutral; 2 of the 12 games won. Games reaching an endgame turn: won 23.1% against 22.1%. Expected: small. Found: as expected, too rare to measure; the clue-informed next pick usually beats a random one. Not adopted; docs/versions/gbt_endgame_guess.md.
+
+## 2026-12-01 — gbt_slip_recovery: a guesser who slips, and a spymaster that plans for its +1
+
+**Why** (the user's playtesting): guessing fast, they sometimes click the first word that seems to fit, or miss a word and see right after which one was meant; the paper model then often clues the same word again. The user wants numeric evidence that a spymaster planning for the +1 does better, without collecting human data. gpt-oss cannot stand in as it is: its wrong guesses are mistakes it believed, never slips, and the history probes found it barely uses earlier clues even when told to.
+
+**Built.**
+- `codenames/guessers/slip.py`, spec `slip:<rate>:<guesser>`. It wraps any guesser with no prompt change and no extra call. With probability e a pick is a scan click (of the top number + 2 - i words of the careful ranking not yet picked, the first in board order: satisficing). When a slip ends the turn on a non-own word, the guesser remembers the careful ranking's top unrevealed word and takes it as the +1 at the end of its team's next turn, if that turn ends clean. A wrong careful pick (a mistake) is not remembered.
+- `codenames/game.py`: the memory lives in the game loop, per team, since one guesser object serves both teams and many threads. The loop now fills `TurnContext.history` for spymasters with `uses_history = True` (this one and leftover_plus_one_listener, which has no arena run). Game records gain `slips`, `remembered` and `plus_one` keys on turns that have them. Other guessers and spymasters play exactly as before.
+- `codenames/spymasters/gbt_slip_recovery.py`: gbt_win_value plus the +1 in W. From the history it computes P(slip | the last wrong word), knowing e, under the GBT's model of the guesser (tempered softmax for the careful pick; uniform over the plausible words for a scan click, since board order is unrelated to the clue), and which word is then remembered, from 4,000 sampled rankings. The best 30 clues are re-scored at every number with the turn enumerated exactly, the +1 added on clean turns. With no leftover it is gbt_win_value.
+- Two structures were weighed for the memory: in the guesser object (breaks: the arena shares one guesser across both teams and 4 threads per worker) or in the game loop (one dict per game; chosen).
+- Tests: tests/test_gbt_slip_recovery.py (8). Full suite 552 passed.
+
+**Smoke** (10 boards, e = 0.3, simulated GBT guesser, 4 minutes): a remembered word on 18 of about 78 turns per side; on the following turn gbt_slip_recovery re-clued it 1 time in 14, gbt_win_value 3 in 14; the +1 was taken 5 times against 2.
+
+Next: the simulated match at e = 0.2, 400 test-word boards, free (label `gbtslip-sim-e20` in cache/selfplay_games.db), then gpt-oss.

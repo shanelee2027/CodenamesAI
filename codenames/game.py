@@ -29,6 +29,22 @@ clue announced with own words still to find, one more word is revealed,
 drawn uniformly at random from the unrevealed words (`endgame_guess`). The
 guesser is not asked; the draw is seeded by the board so reruns repeat it.
 No other spymaster sets the flag, so for them the rule never fires.
+
+**Slips and the +1** (docs/versions/gbt_slip_recovery.md). A guesser with
+`recovers_slips = True` (codenames/guessers/slip.py) plans its turn with
+`plan`: the words it tries, in order, some of them slips (a careless click,
+not its careful choice), and its careful ranking. When a slip ends the turn on
+a word that is not its team's, it realises which word was meant: the top
+unrevealed word of its careful ranking (`TurnResult.remembered`). On its
+team's next turn, if that turn ends clean (every announced word found, own
+words still left) and the word is still unrevealed, it is guessed as the
+extra (+1) guess (`TurnResult.plus_one`). The memory lasts one turn. It is
+kept here, per team, because one guesser object serves both teams and many
+games at once. For every other guesser none of this fires.
+
+**History.** A spymaster with `uses_history = True` is given the game so far
+(`TurnContext.history`). Every other spymaster gets an empty history, as
+before.
 """
 
 from __future__ import annotations
@@ -101,6 +117,26 @@ class TurnResult:
     guesses: list[tuple[str, Role]] = field(default_factory=list)
     reward: float = 0.0
     ended_reason: str = ""  # "own_words_complete" | "opponent" | "neutral" | "assassin" | "exhausted_guesses" | "no_guesses" | "stopped"
+    slips: list[int] = field(default_factory=list)   # indices into `guesses` that were slips
+    remembered: str | None = None    # the word a slip-recovering guesser realises was meant
+    plus_one: str | None = None      # the word guessed as the +1, from the previous turn's memory
+
+
+def _reveal(board, result: TurnResult, word: str) -> bool:
+    """Reveal `word` as this turn's next guess; True when the turn ends."""
+    role = board.reveal(word)
+    result.guesses.append((word, role))
+    result.reward += ROLE_REWARD[role]
+    if role == Role.ASSASSIN:
+        result.ended_reason = "assassin"
+        return True
+    if role != Role.OWN:
+        result.ended_reason = role.value
+        return True
+    if board.remaining(Role.OWN) == 0:
+        result.ended_reason = "own_words_complete"
+        return True
+    return False
 
 
 def play_turn(
@@ -108,15 +144,24 @@ def play_turn(
     spymaster: Spymaster,
     guesser: Guesser,
     sims: SimilarityTensor,
+    history: tuple = (),
+    pending: str | None = None,
 ) -> TurnResult:
+    """One turn. `history` (PastTurn, oldest first) goes to the spymaster's
+    TurnContext; `pending` is the word this team's slip-recovering guesser
+    remembered from its previous turn (module docstring)."""
     # Local import: see the module-level TYPE_CHECKING comment above for
     # why TurnContext can't be imported at module scope here.
     from codenames.spymasters.base import TurnContext
 
-    ctx = TurnContext(board=board, turn_index=len(board.revealed))
+    ctx = TurnContext(board=board, turn_index=len(board.revealed), history=tuple(history))
     clue, number = spymaster.give_clue(ctx, sims)
     candidates = [w for w in board.words if not board.is_revealed(w)]
-    attempts = guesser.rank_candidates(clue, candidates, sims, number=number)[:number]
+    careful, slipped = None, []
+    if getattr(guesser, "recovers_slips", False):
+        attempts, careful, slipped = guesser.plan(clue, candidates, sims, number=number)
+    else:
+        attempts = guesser.rank_candidates(clue, candidates, sims, number=number)[:number]
     stopped = STOP in attempts
     if stopped:
         attempts = attempts[:attempts.index(STOP)]
@@ -127,35 +172,22 @@ def play_turn(
         return TurnResult(clue=clue, number=number, ended_reason="no_guesses")
 
     result = TurnResult(clue=clue, number=number)
-    for word in attempts:
-        role = board.reveal(word)
-        result.guesses.append((word, role))
-        result.reward += ROLE_REWARD[role]
-
-        if role == Role.ASSASSIN:
-            result.ended_reason = "assassin"
-            return result
-        if role != Role.OWN:
-            result.ended_reason = role.value
-            return result
-        if board.remaining(Role.OWN) == 0:
-            result.ended_reason = "own_words_complete"
+    for i, word in enumerate(attempts):
+        if i < len(slipped) and slipped[i]:
+            result.slips.append(len(result.guesses))
+        if _reveal(board, result, word):
+            if (result.ended_reason in ("neutral", "opponent") and careful is not None
+                    and i < len(slipped) and slipped[i]):
+                result.remembered = next((w for w in careful if w != STOP and not board.is_revealed(w)), None)
             return result
 
-    if (not stopped and getattr(spymaster, "endgame_random_guess", False)
+    if not stopped and pending is not None and not board.is_revealed(pending):
+        result.plus_one = pending
+        if _reveal(board, result, pending):
+            return result
+    elif (not stopped and getattr(spymaster, "endgame_random_guess", False)
             and board.remaining(Role.OPPONENT) == 1):
-        word = endgame_guess(board)
-        role = board.reveal(word)
-        result.guesses.append((word, role))
-        result.reward += ROLE_REWARD[role]
-        if role == Role.ASSASSIN:
-            result.ended_reason = "assassin"
-            return result
-        if role != Role.OWN:
-            result.ended_reason = role.value
-            return result
-        if board.remaining(Role.OWN) == 0:
-            result.ended_reason = "own_words_complete"
+        if _reveal(board, result, endgame_guess(board)):
             return result
 
     result.ended_reason = "stopped" if stopped else "exhausted_guesses"
@@ -223,14 +255,23 @@ def play_two_team_game(
             return "B"
         return None
 
+    from codenames.spymasters.base import PastTurn
+
     result = TwoTeamGameResult(seed=board.seed)
     turn_order = ["A", "B"]
+    remembered: dict[str, str | None] = {"A": None, "B": None}
     for half_turn in range(max_turns * 2):
         team = turn_order[half_turn % 2]
         side = sides[team]
         view = side["view"]
 
-        turn = play_turn(view, side["spymaster"], side["guesser"], sims)
+        history = ()
+        if getattr(side["spymaster"], "uses_history", False):
+            history = tuple(PastTurn(ours=t.team == team, clue=t.turn.clue, number=t.turn.number,
+                                     guesses=tuple(w for w, _ in t.turn.guesses)) for t in result.turns)
+        turn = play_turn(view, side["spymaster"], side["guesser"], sims, history=history,
+                         pending=remembered[team])
+        remembered[team] = turn.remembered
         result.turns.append(TwoTeamTurnResult(team=team, turn=turn))
         result.total_reward[team] += turn.reward
 

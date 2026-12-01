@@ -239,6 +239,11 @@ class GameRecordStore:
                     "number": tt.turn.number,
                     "guesses": [[w, role.value] for w, role in tt.turn.guesses],
                     "ended_reason": tt.turn.ended_reason,
+                    # Slip-recovering guessers only (codenames/game.py), so
+                    # every other record keeps its old shape.
+                    **({"slips": tt.turn.slips} if getattr(tt.turn, "slips", None) else {}),
+                    **({"plus_one": tt.turn.plus_one} if getattr(tt.turn, "plus_one", None) else {}),
+                    **({"remembered": tt.turn.remembered} if getattr(tt.turn, "remembered", None) else {}),
                 }
                 for tt in result.turns
             ]

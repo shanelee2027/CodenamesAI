@@ -120,6 +120,10 @@ def build_guesser(spec: str, pool_config: Path | dict = DEFAULT_POOL_CONFIG) -> 
                                         codenames/guessers/openai_compat.py::PROVIDERS,
                                         e.g. deepinfra:openai/gpt-oss-120b:low:temperature=1.0
         <name>                          an entry in `pool_config` (the synthetic guessers)
+        slip:<rate>:<spec>              SlipGuesser around the guesser <spec>: careless
+                                        clicks at <rate> per pick, recovered with the +1
+                                        (codenames/guessers/slip.py), e.g.
+                                        slip:0.2:deepinfra:openai/gpt-oss-120b:low
         sim:<preset>[:seed=<n>][:frozen]
                                         ListenerSampleGuesser: a fitted listener as the
                                         guesser, no API calls (codenames/guessers/
@@ -148,6 +152,13 @@ def build_guesser(spec: str, pool_config: Path | dict = DEFAULT_POOL_CONFIG) -> 
     provider, sep, rest = spec.partition(":")
     if not sep:
         return load_pool(pool_config)[spec].guesser
+    if provider == "slip":
+        from codenames.guessers.slip import SlipGuesser
+
+        rate, sep2, base_spec = rest.partition(":")
+        if not sep2:
+            raise ValueError(f"{spec!r}: use slip:<rate>:<guesser spec>")
+        return SlipGuesser(build_guesser(base_spec, pool_config), slip_rate=float(rate))
     if provider == "sim":
         from codenames.guessers.listener_sample import PRESETS, ListenerSampleGuesser
 

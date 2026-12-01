@@ -1,0 +1,64 @@
+# gbt_slip_recovery
+
+`codenames/spymasters/gbt_slip_recovery.py`; the guesser wrapper is
+`codenames/guessers/slip.py` (spec `slip:<rate>:<guesser>`), and the memory
+and the +1 are in `codenames/game.py`. Registry name `gbt_slip_recovery`.
+
+## Why
+
+The user's playtesting: guessing quickly, they sometimes click the first
+word that seems to fit, scanning from the top left, or miss a word and see
+right after which one was meant. The next clue from the paper model then
+often points at the same word again. That feels bad, and it spends a turn's
+capacity on a word the guesser already knows.
+
+The rules' extra guess (+1) exists for exactly this. But our LLM guessers
+never need it: every wrong guess they make is one they believed, a mistake
+and never a slip (Norman 1981; Reason 1990). And when they are shown the
+history they barely use it (docs/log.md, the clue-history probes). So a
+spymaster that plans for the +1 cannot be tested with them as they are.
+
+## The guesser: slips, and the +1
+
+`SlipGuesser` wraps any guesser, without changing its prompt or adding a
+call. The base guesser's ranking is its careful ranking.
+- **A slip.** With probability e (the slip rate) a pick is a scan click: of
+  the plausible words (the first number + 2 - i of the careful ranking not
+  yet picked, at pick i counted from 0), the one first in board order. This
+  is satisficing (Simon 1956): the first word that fits, not the best. A
+  scan click that lands on the careful pick is not a slip.
+- **The realisation.** When a slip ends the turn on a word that is not ours,
+  the guesser remembers the top unrevealed word of its careful ranking. A
+  wrong guess that was the careful pick (a mistake) is not remembered.
+- **The +1.** On its team's next turn, if the turn ends clean (every
+  announced word found, own words still left) and the remembered word is
+  still unrevealed, it is guessed as the extra guess. The memory lasts one
+  turn.
+
+Both teams use this guesser in a match. Only the spymasters differ.
+
+## The spymaster
+
+`gbt_win_value` plus the +1 in W. It knows e, but not whether the guesser
+slipped. When our last turn ended on a wrong word w at pick J (w not itself
+a +1), Bayes gives P(slip | w) from the GBT's model of the guesser at pick
+J: the careful pick is a tempered softmax, and a scan click lands on each
+plausible word with equal chance, since board order has nothing to do with
+the clue. The word then remembered is the careful ranking's top word. Both
+come from 4,000 sampled rankings, seeded by the position. Words the
+opponent has revealed since cannot be taken.
+
+In W, a turn that finds all k with own words left ends with the +1, on the
+remembered word w' with probability q x P(w'), if w' was not found in the
+turn: ours, one word further ahead (or a win); neutral, no change; the
+opponent's, one word for them (or a loss on their last); the assassin, a
+loss. "Not found in the turn" needs the found set, so the search's best 30
+clues are re-scored at every number with the turn enumerated exactly. With
+no leftover, which is most turns, the model is exactly `gbt_win_value`.
+
+So the model can leave the leftover to the +1 and clue other words, when
+that is worth more than clueing the leftover again.
+
+## Results
+
+Pending: the simulated GBT guesser (free) at e = 0.2, then gpt-oss.

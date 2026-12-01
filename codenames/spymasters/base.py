@@ -53,8 +53,9 @@ class PastTurn:
 class TurnContext:
     board: Board | OpponentBoardView
     turn_index: int
-    # The game so far, oldest first. Empty where the caller does not track it
-    # (the arena's game loop); only leftover_plus_one_listener reads it.
+    # The game so far, oldest first. The game loop fills it only for a
+    # spymaster with `uses_history = True` (leftover_plus_one_listener,
+    # gbt_slip_recovery); everyone else gets it empty.
     history: tuple[PastTurn, ...] = ()
 
 

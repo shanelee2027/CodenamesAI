@@ -17,6 +17,9 @@ One doc per model, named for the model — see `CLAUDE.md`'s naming rule
 - [`gbt_endgame_guess`](gbt_endgame_guess.md): `gbt_win_value` with an
   endgame convention (opponent at one word: clue fewer, guess one more at
   random). Chosen on 6% of endgame turns; 50.5%, not adopted.
+- [`gbt_slip_recovery`](gbt_slip_recovery.md): `gbt_win_value` that plans for a
+  guesser who slips (a careless click), realises which word was meant, and
+  takes it with the +1. Tested with a slipping guesser wrapper.
 - [`association_listener`](association_listener.md): the incumbent retrained
   with free-association counts, plus a pass priced on the absolute level they
   give.

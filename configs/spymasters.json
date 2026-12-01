@@ -458,6 +458,22 @@
    "roles": [
     "exploration"
    ]
+  },
+  {
+   "_comment": "gbt_win_value that plans for a slip-recovering guesser's +1 (codenames/guessers/slip.py): when our last turn ended on a wrong word, it works out the chance that was a slip and which word the guesser then remembers, and counts the +1 on that word in W(c, k), so it can leave the leftover to the +1. slip_rate is the guesser's slip rate, known to the spymaster. docs/versions/gbt_slip_recovery.md.",
+   "name": "gbt_slip_recovery",
+   "type": "gbt_slip_recovery",
+   "params": {
+    "shortlist": 1000,
+    "sigma": 1.5,
+    "max_rarity": 10.0,
+    "value_path": "cache/policy_iteration/gbt/V_round4.npz",
+    "slip_rate": 0.2
+   },
+   "trained": true,
+   "roles": [
+    "exploration"
+   ]
   }
 ]
 }

@@ -88,6 +88,8 @@ History comes in through a new defaulted field, `TurnContext.history`
 (`PastTurn`: whose turn, clue, number, guesses in order). This is the one edit
 outside the model's own files. Callers that do not fill it (the arena's game
 loop) get online_vocab_listener exactly.
+(Since 2026-12-01 the arena's game loop fills it for any spymaster with
+`uses_history = True`, this one included; this model has no arena run.)
 
 ## Results (free)
 
