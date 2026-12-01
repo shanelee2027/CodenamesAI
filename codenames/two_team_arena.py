@@ -308,7 +308,12 @@ def _matchup_worker_init(
     _WORKER_STATE["x"] = spec_x[0](**spec_x[1])
     _WORKER_STATE["y"] = spec_y[0](**spec_y[1])
     _WORKER_STATE["names"] = names
-    _WORKER_STATE["guesser"] = build_guesser(guesser, guesser_pool_config)
+    # `guesser` is one spec for both sides, or (x's, y's): the guesser stays
+    # with its spymaster when the seating swaps.
+    gx, gy = (guesser, guesser) if isinstance(guesser, str) else guesser
+    _WORKER_STATE["guesser"] = build_guesser(gx, guesser_pool_config)
+    _WORKER_STATE["guesser_y"] = (_WORKER_STATE["guesser"] if gy == gx
+                                  else build_guesser(gy, guesser_pool_config))
     _WORKER_STATE["max_turns"] = max_turns
     _WORKER_STATE["record_store"] = GameRecordStore(game_record_db) if game_record_db is not None else None
     _WORKER_STATE["run_label"] = run_label
@@ -406,15 +411,19 @@ def _matchup_task(task: tuple[int, bool]) -> tuple[TwoTeamGameResult | None, boo
     seed, swapped = task
     state = _WORKER_STATE
     board = Board.generate(seed=seed, vocabulary=state.get("vocabulary"))
-    guesser = state["guesser"]
-    # Same listener on both sides -- the matchup is between spymasters, so
-    # varying the guesser too would confound the comparison.
+    # Same listener on both sides by default -- the matchup is between
+    # spymasters, so varying the guesser too would confound the comparison.
+    # A per-side guesser (run_two_team_matchup's `guesser` as a pair) is for
+    # comparing whole pairings, and follows its spymaster across seatings.
+    gx, gy = state["guesser"], state.get("guesser_y", state["guesser"])
     first, second = (state["y"], state["x"]) if swapped else (state["x"], state["y"])
+    g_first, g_second = (gy, gx) if swapped else (gx, gy)
     name_a, name_b = (state["names"][1], state["names"][0]) if swapped else state["names"]
 
     by_role = board_by_role(board) if state["record_store"] is not None else None
     try:
-        result = play_two_team_game(board, (first, guesser), (second, guesser), state["sims"], max_turns=state["max_turns"])
+        result = play_two_team_game(board, (first, g_first), (second, g_second), state["sims"],
+                                    max_turns=state["max_turns"])
     except Exception as exc:                                   # noqa: BLE001 -- classified below
         # Anything raised here has to cross a process boundary, and not every
         # exception survives the trip. An openai APIStatusError does not:
@@ -456,7 +465,7 @@ def run_two_team_matchup(
     spec_x: tuple,
     spec_y: tuple,
     names: tuple[str, str],
-    guesser: str,
+    guesser: str | tuple[str, str],
     seeds: list[int],
     guesser_pool_config: Path = DEFAULT_POOL_CONFIG,
     sims_cache_dir: Path = DEFAULT_CACHE_DIR,
@@ -472,7 +481,8 @@ def run_two_team_matchup(
     """Plays each seed twice -- once with `names[0]` as team A, once with
     `names[1]` as team A -- so first-move advantage falls on both sides
     equally. Returns 2 * len(seeds) games. Both sides share one guesser,
-    `guesser` -- a spec or pool name, see
+    `guesser` -- a spec or pool name (or a pair, x's and y's, to compare whole
+    spymaster + guesser pairings), see
     codenames/guessers/registry.py::build_guesser.
 
     `max_workers` is deliberately not defaulted to os.cpu_count(): with an

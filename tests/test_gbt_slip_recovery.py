@@ -135,3 +135,35 @@ def test_no_leftover_without_a_wrong_last_guess(tmp_path):
     assert sm.leftover(board, plus_one, None) is None
     assert make(tmp_path, slip_rate=0.0).leftover(board, (PastTurn(True, "x", 2, (own[0], neutral[0])),),
                                                   None) is None
+
+
+def test_a_guesser_that_does_not_recover_slips_the_same_and_remembers_nothing():
+    board, order, own, neutral = slip_setup()
+    t1 = play_turn(board, Clue(1), SlipGuesser(Fixed(order), slip_rate=1.0, recover=False), None)
+    assert t1.guesses == [(neutral, Role.NEUTRAL)] and t1.slips == [0] and t1.remembered is None
+
+
+def test_the_slip_spec():
+    from codenames.guessers.registry import build_guesser
+
+    g = build_guesser("slip:0.3:norecover:sim:fresh_split:seed=2")
+    assert isinstance(g, SlipGuesser) and g.slip_rate == 0.3 and not g.recover and g.base.seed == 2
+    assert build_guesser("slip:0.1:sim:fresh_split").recover
+
+
+def test_a_per_side_guesser_follows_its_spymaster(monkeypatch):
+    """run_two_team_matchup's guesser pair: x's guesser plays with x in both seatings."""
+    import codenames.two_team_arena as arena
+
+    seen = []
+    monkeypatch.setattr(arena, "play_two_team_game",
+                        lambda board, a, b, sims, max_turns: seen.append((a, b)) or None)
+    monkeypatch.setattr(arena, "_WORKER_STATE", {"x": "X", "y": "Y", "guesser": "gx", "guesser_y": "gy",
+                                                 "names": ("x", "y"), "record_store": None, "sims": None,
+                                                 "max_turns": 1})
+    for swapped in (False, True):
+        try:
+            arena._matchup_task((0, swapped))
+        except Exception:                      # the stub returns no result; only the pairing matters
+            pass
+    assert seen == [(("X", "gx"), ("Y", "gy")), (("Y", "gy"), ("X", "gx"))]

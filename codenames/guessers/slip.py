@@ -41,12 +41,13 @@ from codenames.similarity import SimilarityTensor
 class SlipGuesser(Guesser):
     recovers_slips = True
 
-    def __init__(self, base: Guesser, slip_rate: float, extra: int = 2):
+    def __init__(self, base: Guesser, slip_rate: float, extra: int = 2, recover: bool = True):
         if not 0.0 <= slip_rate <= 1.0:
             raise ValueError(f"slip_rate must be in [0, 1], got {slip_rate}")
         self.base = base
         self.slip_rate = float(slip_rate)
         self.extra = int(extra)
+        self.recover = bool(recover)        # False: slips the same way, never goes back with the +1
 
     def score_candidates(self, clue: str, candidate_words: list[str], sims: SimilarityTensor) -> dict[str, float]:
         return self.base.score_candidates(clue, candidate_words, sims)
@@ -88,4 +89,5 @@ class SlipGuesser(Guesser):
         return tried + [w for w in careful if w not in tried]
 
     def __repr__(self) -> str:
-        return f"SlipGuesser(base={self.base!r}, slip_rate={self.slip_rate}, extra={self.extra})"
+        return (f"SlipGuesser(base={self.base!r}, slip_rate={self.slip_rate}, extra={self.extra}, "
+                f"recover={self.recover})")

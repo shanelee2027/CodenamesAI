@@ -56,6 +56,9 @@ def main() -> None:
         "deepinfra:openai/gpt-oss-120b, a synthetic pool name, or (self-play only) 'mixed' -- each game "
         "draws a guesser uniformly from the pool. See codenames/guessers/registry.py::build_guesser.",
     )
+    parser.add_argument("--vs-guesser", default=None,
+                        help="head-to-head only: a different guesser for the --vs side, to compare whole "
+                        "spymaster + guesser pairings (default: --guesser on both sides)")
     parser.add_argument("--spymaster", choices=BASE_SPYMASTER_NAMES, required=True, help="the spymaster to play (team A's, with --vs)")
     parser.add_argument(
         "--vs",
@@ -216,7 +219,7 @@ def main() -> None:
             spec_for(args.spymaster, side_a),
             spec_for(args.vs, side_b),
             (label_a, label_b),
-            args.guesser,
+            args.guesser if args.vs_guesser is None else (args.guesser, args.vs_guesser),
             seeds,
             guesser_pool_config=args.guesser_pool_config,
             max_workers=args.max_workers,
@@ -227,7 +230,8 @@ def main() -> None:
         elapsed = time.time() - start
         print(
             f"\n{result.n_games} games ({result.n_boards} boards x 2 side assignments), "
-            f"{label_a} vs {label_b}, guesser {args.guesser}, in {elapsed:.1f}s"
+            f"{label_a} vs {label_b}, guesser {args.guesser}"
+            + (f" (vs side: {args.vs_guesser})" if args.vs_guesser else "") + f", in {elapsed:.1f}s"
         )
         if result.timeouts:
             print(f"({result.timeouts} ended in timeout, counted as a win for neither)")

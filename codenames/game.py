@@ -177,7 +177,7 @@ def play_turn(
             result.slips.append(len(result.guesses))
         if _reveal(board, result, word):
             if (result.ended_reason in ("neutral", "opponent") and careful is not None
-                    and i < len(slipped) and slipped[i]):
+                    and getattr(guesser, "recover", True) and i < len(slipped) and slipped[i]):
                 result.remembered = next((w for w in careful if w != STOP and not board.is_revealed(w)), None)
             return result
 
