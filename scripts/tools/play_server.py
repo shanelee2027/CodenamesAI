@@ -438,6 +438,18 @@ SPYMASTERS.update({
                  "a wrong word, it estimates the chance that click was a slip (slip rate 0.2 assumed) and which "
                  "word was meant, and counts the +1 on that word after a clean turn in W. So it may clue other "
                  "words and leave that one to the +1. Not in the paper. The value shown is W with the +1."},
+    # The +1 on the old clue's next word, when the guesser is sure of it
+    # (codenames/spymasters/gbt_confident_plus_one.py).
+    "gbt_confident_plus_one": {
+        "label": "GBT + policy iteration + confident +1 (history-aware)", "paper": True, "listener": True,
+        "registry": "gbt_confident_plus_one", "overrides": {}, "score_is": "win",
+        "model": "listener_gbt_fresh_split.txt",
+        "needs": ["listener_gbt_fresh_split.meta.json", "policy_iteration/gbt/V_round4.npz"],
+        "about": "The GBT spymaster + policy iteration, reading the game's history. When our last turn ended on "
+                 "a wrong word, it takes the old clue's top remaining word under the GBT; if that word's "
+                 "probability is at least 0.5 (softmax at temperature 1), it assumes the guesser is sure of it "
+                 "and takes it with the +1 after a clean turn, and counts that in W. So it may clue other "
+                 "words and leave that one to the +1. Not in the paper. The value shown is W with the +1."},
 })
 
 # Clue computation holds one lock: LightGBM and the tensor are shared, and a

@@ -474,6 +474,22 @@
    "roles": [
     "exploration"
    ]
+  },
+  {
+   "_comment": "gbt_win_value that plans for its guesser's +1: when our last turn ended on a wrong word, the old clue's top remaining word under the GBT (softmax at temperature 1) is remembered if its probability is at least confidence, and the +1 on it is counted in W(c, k), so the model can leave it to the +1. docs/versions/gbt_confident_plus_one.md.",
+   "name": "gbt_confident_plus_one",
+   "type": "gbt_confident_plus_one",
+   "params": {
+    "shortlist": 1000,
+    "sigma": 1.5,
+    "max_rarity": 10.0,
+    "value_path": "cache/policy_iteration/gbt/V_round4.npz",
+    "confidence": 0.5
+   },
+   "trained": true,
+   "roles": [
+    "exploration"
+   ]
   }
 ]
 }

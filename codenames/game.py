@@ -42,6 +42,12 @@ extra (+1) guess (`TurnResult.plus_one`). The memory lasts one turn. It is
 kept here, per team, because one guesser object serves both teams and many
 games at once. For every other guesser none of this fires.
 
+**The confident +1** (docs/versions/gbt_confident_plus_one.md). A guesser
+with `remember_after_miss` (codenames/guessers/confident_plus_one.py) is asked,
+whenever its turn ends on a word that is not its team's, which word of the
+unfinished clue it is sure of, if any. That word is then taken as the +1
+exactly as above.
+
 **History.** A spymaster with `uses_history = True` is given the game so far
 (`TurnContext.history`). Every other spymaster gets an empty history, as
 before.
@@ -179,6 +185,9 @@ def play_turn(
             if (result.ended_reason in ("neutral", "opponent") and careful is not None
                     and getattr(guesser, "recover", True) and i < len(slipped) and slipped[i]):
                 result.remembered = next((w for w in careful if w != STOP and not board.is_revealed(w)), None)
+            elif result.ended_reason in ("neutral", "opponent") and hasattr(guesser, "remember_after_miss"):
+                left = [w for w in candidates if not board.is_revealed(w)]
+                result.remembered = guesser.remember_after_miss(clue, candidates, left, sims, number)
             return result
 
     if not stopped and pending is not None and not board.is_revealed(pending):

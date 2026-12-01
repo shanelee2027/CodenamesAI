@@ -125,6 +125,11 @@ def build_guesser(spec: str, pool_config: Path | dict = DEFAULT_POOL_CONFIG) -> 
                                         (codenames/guessers/slip.py), e.g.
                                         slip:0.2:deepinfra:openai/gpt-oss-120b:low;
                                         norecover: the same slips, never a +1
+        plusone:<confidence>:<spec>     ConfidentPlusOneGuesser around a sim: guesser:
+                                        after a turn ends on a wrong word, takes the
+                                        clue's top remaining word with the +1 next turn
+                                        if its probability is at least <confidence>
+                                        (codenames/guessers/confident_plus_one.py)
         sim:<preset>[:seed=<n>][:frozen]
                                         ListenerSampleGuesser: a fitted listener as the
                                         guesser, no API calls (codenames/guessers/
@@ -162,6 +167,13 @@ def build_guesser(spec: str, pool_config: Path | dict = DEFAULT_POOL_CONFIG) -> 
         recover = not base_spec.startswith("norecover:")
         base_spec = base_spec.removeprefix("norecover:")
         return SlipGuesser(build_guesser(base_spec, pool_config), slip_rate=float(rate), recover=recover)
+    if provider == "plusone":
+        from codenames.guessers.confident_plus_one import ConfidentPlusOneGuesser
+
+        conf, sep2, base_spec = rest.partition(":")
+        if not sep2:
+            raise ValueError(f"{spec!r}: use plusone:<confidence>:<guesser spec>")
+        return ConfidentPlusOneGuesser(build_guesser(base_spec, pool_config), confidence=float(conf))
     if provider == "sim":
         from codenames.guessers.listener_sample import PRESETS, ListenerSampleGuesser
 

@@ -20,6 +20,9 @@ One doc per model, named for the model — see `CLAUDE.md`'s naming rule
 - [`gbt_slip_recovery`](gbt_slip_recovery.md): `gbt_win_value` that plans for a
   guesser who slips (a careless click), realises which word was meant, and
   takes it with the +1. Tested with a slipping guesser wrapper.
+- [`gbt_confident_plus_one`](gbt_confident_plus_one.md): `gbt_win_value` that
+  plans for its guesser's +1 on the unfinished clue's next word, taken only
+  when the guesser is sure of it (probability at least 0.5).
 - [`association_listener`](association_listener.md): the incumbent retrained
   with free-association counts, plus a pass priced on the absolute level they
   give.
