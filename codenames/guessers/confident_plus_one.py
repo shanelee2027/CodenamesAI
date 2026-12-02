@@ -12,16 +12,22 @@ probes), so a spymaster that plans for the +1 cannot be tested with them.
 clue's scores over the board at the start of the turn (the base guesser's
 `scores`, the GBT's for `sim:fresh_split`), and the softmax at temperature 1
 over the words still unrevealed. If the top word's probability is at least
-`confidence`, remember it. The game loop (codenames/game.py) guesses it as
-the +1 at the end of the team's next turn, if that turn ends clean and the
-word is still unrevealed. The memory lasts one turn.
+`confidence`, draw a word from that softmax and remember it (seeded by the
+clue, the board and the guesser's seed, so a rerun repeats it). The game
+loop (codenames/game.py) guesses it as the +1 at the end of the team's next
+turn, if that turn ends clean and the word is still unrevealed. The memory
+lasts one turn.
 
-gbt_confident_plus_one applies the same rule to the same scores, so against
+gbt_confident_plus_one uses the same rule and the same scores, so against
 this guesser its model of the memory is exact. Ranking and guessing are the
 base guesser's, unchanged.
 """
 
 from __future__ import annotations
+
+import zlib
+
+import numpy as np
 
 from codenames.guessers.base import Guesser
 from codenames.similarity import SimilarityTensor
@@ -46,13 +52,22 @@ class ConfidentPlusOneGuesser(Guesser):
         """The word to take with the +1 next turn, or None. `candidate_words`:
         the board at the start of the turn, in board order; `left`: those
         still unrevealed."""
-        from codenames.spymasters.gbt_confident_plus_one import confident_word
+        from codenames.spymasters.gbt_confident_plus_one import plus_one_draw
 
         s = self.base.scores(clue, list(candidate_words), sims, max(1, int(number)))
         if s is None:
             return None
-        keep = [j for j, w in enumerate(candidate_words) if w in set(left)]
-        return confident_word(s[keep], [candidate_words[j] for j in keep], self.confidence)
+        left_set = set(left)
+        keep = [j for j, w in enumerate(candidate_words) if w in left_set]
+        draw = plus_one_draw(s[keep], [candidate_words[j] for j in keep], self.confidence)
+        if draw is None:
+            return None
+        words = sorted(draw)
+        rng = np.random.default_rng([getattr(self.base, "seed", 0), zlib.crc32(clue.lower().encode()),
+                                     zlib.crc32("|".join(sorted(w.lower() for w in candidate_words)).encode()),
+                                     int(number), 1])
+        p = np.array([draw[w] for w in words])
+        return words[int(rng.choice(len(words), p=p / p.sum()))]
 
     def __repr__(self) -> str:
         return f"ConfidentPlusOneGuesser(base={self.base!r}, confidence={self.confidence})"

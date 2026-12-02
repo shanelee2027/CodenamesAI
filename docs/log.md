@@ -8480,3 +8480,6 @@ The user's playtest of gbt_slip_recovery (seed 2106190871): after GLOW 4 ended o
 - `codenames/guessers/confident_plus_one.py`, spec `plusone:<confidence>:<sim spec>`, and a hook in `codenames/game.py` (`remember_after_miss`): the simulated guesser applies the same rule.
 - Play server entry `gbt_confident_plus_one`. On the GLOW position it now clues BREASTS 1 (Chest at 1.00 under the GBT, W 0.559 with the +1), then BEAT 2 (0.535), against STOMACH 2 (0.473).
 - Tests: tests/test_gbt_confident_plus_one.py (6). Full suite 561 passed.
+- The user: the +1 should be drawn from the softmax, not a guarantee. Changed: past the 0.5 check, the +1 word is drawn from the softmax (the spymaster's W uses that distribution; the simulated guesser draws it, seeded). The first pairing match (deterministic +1) was stopped unfinished after 77 minutes and is not used. On the GLOW position: BREASTS 1 0.501, BEAT 2 0.500 (were 0.559 and 0.535), STOMACH 2 0.468. Full suite 562 passed.
+
+**Pairing match** (label `plusone-pair-sim2`, 1,000 test-word boards, both seatings, free): gbt_confident_plus_one + `plusone:0.5:sim:fresh_split` against gbt_win_value + `sim:fresh_split`. Expected: a gain of a point or more, since a leftover now follows most missed turns, not one in eight.

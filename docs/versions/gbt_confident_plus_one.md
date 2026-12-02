@@ -24,13 +24,21 @@ word with the +1 only when it is sure of it (the user's example: 8 7 6 2 | 1.5
 After a turn ends on a wrong word (not itself a +1), take the old clue's GBT
 scores over the board at the start of that turn, and the softmax at
 temperature 1 over the words still unrevealed. If the top word has
-probability at least `confidence`, the guesser remembers it and takes it as
-the +1 at the end of its next turn, if that turn ends clean. Otherwise
-nothing. In the GLOW game Bug has 0.62 (Wood 0.10).
+probability at least `confidence`, the guesser goes back with the +1 at the end of its next
+turn, if that turn ends clean, on a word drawn from that softmax (usually the
+top word, sometimes another, like every other pick in the GBT's model of the
+guesser). Otherwise there is no +1. In the GLOW game Bug has 0.63, Wood
+(the opponent's) 0.10, Forest 0.07.
 
-The spymaster applies the same rule to the same scores, so it knows which
-word the guesser holds, exactly so against the simulated guesser. Its W is
-gbt_slip_recovery's +1 term with probability 1 on that word.
+The spymaster applies the same rule to the same scores, so it knows the
+distribution the guesser draws from, exactly so against the simulated
+guesser. Its W is gbt_slip_recovery's +1 term with that distribution.
+
+A first version took the top word with probability 1 once it passed the
+threshold. The user pointed out that this treats the +1 as a guarantee; on
+the GLOW position it valued BREASTS 1 (Chest, then Bug with the +1) at 0.559.
+With the draw, BREASTS 1 is 0.501 and BEAT 2 (Alarm and another, then the +1)
+0.500, against STOMACH 2's 0.468.
 
 Scores are taken over the board at the start of the old turn, not after it:
 the GBT's features are relative to the board, and scored over the smaller

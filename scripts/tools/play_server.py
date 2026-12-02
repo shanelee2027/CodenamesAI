@@ -446,9 +446,9 @@ SPYMASTERS.update({
         "model": "listener_gbt_fresh_split.txt",
         "needs": ["listener_gbt_fresh_split.meta.json", "policy_iteration/gbt/V_round4.npz"],
         "about": "The GBT spymaster + policy iteration, reading the game's history. When our last turn ended on "
-                 "a wrong word, it takes the old clue's top remaining word under the GBT; if that word's "
-                 "probability is at least 0.5 (softmax at temperature 1), it assumes the guesser is sure of it "
-                 "and takes it with the +1 after a clean turn, and counts that in W. So it may clue other "
+                 "a wrong word, it reads the old clue's remaining words under the GBT (softmax at temperature 1). "
+                 "If the top word's probability is at least 0.5, it assumes the guesser goes back with the +1 "
+                 "after a clean turn, on a word drawn from that softmax, and counts that in W. So it may clue other "
                  "words and leave that one to the +1. Not in the paper. The value shown is W with the +1."},
 })
 

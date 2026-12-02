@@ -11,7 +11,7 @@ from codenames.board import Board, Role
 from codenames.game import play_turn
 from codenames.guessers.confident_plus_one import ConfidentPlusOneGuesser
 from codenames.spymasters.base import PastTurn
-from codenames.spymasters.gbt_confident_plus_one import GbtConfidentPlusOneSpymaster, confident_word
+from codenames.spymasters.gbt_confident_plus_one import GbtConfidentPlusOneSpymaster, plus_one_draw
 
 
 def test_a_word_is_remembered_only_when_it_stands_out():
@@ -19,9 +19,21 @@ def test_a_word_is_remembered_only_when_it_stands_out():
     rest negative, the 1.5 does not stand out; GLOW's Bug (2.4) against Wood
     (0.6) and the rest does."""
     rest = [-1.0] * 15
-    assert confident_word(np.array([1.5, 1.0] + rest), ["x", "y"] + list("abcdefghijklmno"), 0.5) is None
+    assert plus_one_draw(np.array([1.5, 1.0] + rest), ["x", "y"] + list("abcdefghijklmno"), 0.5) is None
     glow = np.array([2.4, 0.6, 0.2, -0.1, -0.5] + [-1.5] * 12)
-    assert confident_word(glow, ["Bug"] + list("bcdefghijklmnopq"), 0.5) == "Bug"
+    draw = plus_one_draw(glow, ["Bug"] + list("bcdefghijklmnopq"), 0.5)
+    assert max(draw, key=draw.get) == "Bug" and draw["Bug"] < 1.0 and np.isclose(sum(draw.values()), 1.0)
+
+
+def test_the_word_is_drawn_from_the_softmax():
+    """Top word about 0.70, the next 0.26, the other 23 words 0.04 together:
+    over many clues the guesser takes each about that often."""
+    board = Board.generate(0)
+    own, _ = roles(board)
+    g = ConfidentPlusOneGuesser(Scored({own[0]: 1.0, own[1]: 0.0}), confidence=0.5)
+    words = list(board.words)
+    got = [g.remember_after_miss(f"clue{i}", words, words, None, 2) for i in range(400)]
+    assert 0.62 < got.count(own[0]) / 400 < 0.78 and 0.18 < got.count(own[1]) / 400 < 0.34
 
 
 class Scored:
@@ -91,12 +103,13 @@ def test_the_spymaster_finds_the_guessers_word(monkeypatch):
     start = [w for w in board.words if not board.is_revealed(w)]
     t1 = play_turn(board, Clue(3), ConfidentPlusOneGuesser(Scored(s)), None)
     history = (PastTurn(True, "x", 3, tuple(w for w, _ in t1.guesses)),)
-    assert spymaster().leftover(board, history, None) == {t1.remembered: 1.0}
+    lo = spymaster().leftover(board, history, None)
+    assert max(lo, key=lo.get) == t1.remembered and np.isclose(sum(lo.values()), 1.0)
     assert seen["words"] == start
     assert spymaster(confidence=1.0).leftover(board, history, None) is None
 
 
-def test_no_leftover_after_a_clean_turn_or_once_the_word_is_gone(monkeypatch):
+def test_no_leftover_after_a_clean_turn_and_none_on_a_word_revealed_since(monkeypatch):
     board = Board.generate(0)
     own, neutral = roles(board)
     s = {own[0]: 9.0, neutral[0]: 8.0, own[1]: 7.0}
@@ -106,7 +119,8 @@ def test_no_leftover_after_a_clean_turn_or_once_the_word_is_gone(monkeypatch):
     board.reveal(neutral[0])
     board.reveal(own[1])                                    # the opponent's guesser took it
     history = (PastTurn(True, "x", 3, (own[0], neutral[0])), PastTurn(False, "y", 1, (own[1],)))
-    assert spymaster().leftover(board, history, None) is None
+    lo = spymaster().leftover(board, history, None)             # only the draws that missed it are left
+    assert own[1] not in lo and sum(lo.values()) < 1e-3
 
 
 def test_the_plusone_spec():
