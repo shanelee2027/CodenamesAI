@@ -8584,3 +8584,21 @@ The match against gbt_win_value with plain gpt-oss is running: seeds 0-299, both
 
 **Bank match result** (label `banked-vs-gbtw-gptoss-test-p1`, 50 min, usage $0.71 -> $0.92): **46.0% [42.3, 49.7]**, boards both ways 50 against 74 (p = 0.04); paired -5.7 [-9.5, -1.7] against gbt_clear_spot_plus_one. Expected the bank to widen the +1's gain; found the first history-aware model measurably worse than the incumbent. It bid higher (mean number 3.16 against 2.54; 38% of clues at 4 or more against 17%) for the same own words per clue (1.93 against 1.91), missed more (1,111 of 2,032 turns against 807 of 2,098) and lost more games to the assassin (12.8% against 10.0%). Of 587 own banked words, 172 were taken as the +1, 228 were picked by a later clue anyway, 15 revealed by the opponent, 172 never reached. Thus D, which counts a banked own word as a word on top of what later clues find, overvalued the bank: the next clue and the bank overlap. Details in docs/versions/gbt_banked_plus_one.md. No more paid runs: $0.08 left under the $1.00 cap.
 
+
+## Obvious-history probe: does gpt-oss go back when it is unmistakable? (2026-12-03)
+
+User's question: the arena queries gpt-oss turn by turn, not as one session per game; in a hand-built position where going back is obvious, does it use the +1? Hand-built positions remove the noise of arena +1s that are hard to find. Earlier probes (2026-10-06 to 11-01) used arena positions: shown the history without the rule, gpt-oss listed a pending word 3.3% of the time; with the rule at medium effort 32%.
+
+How: `scripts/data/probe_obvious_history.py`. 12 scenarios: our spymaster said e.g. "planets" for 3, the board had Mars, Jupiter, Mercury, Saturn; we guessed Mars and Jupiter (ours), then Mercury (a bystander). The other team found two words. Our new clue is unrelated, for 2 ("ocean": Whale, Shark). Is Saturn added? Each scenario in 2 board orders (24 positions), 7 arms with probe_history_rule.py's prompts, 168 calls, ~$0.01 (usage $0.93 -> $0.94). Backup `cache/backups/llm_store_2026-12-03_pre_obvious_probe.db`.
+
+| arm | pending word listed | used the +1 | wrong guess |
+|---|---|---|---|
+| no history (control) | 0 / 24 | 4% | 0% |
+| history summary, no rule | 0 / 24 | 4% | 8% |
+| one chat session, no rule | 0 / 24 | 0% | 4% |
+| history summary, medium, no rule | 0 / 24 | 0% | 4% |
+| rule + history summary, low | 14 / 24 (58%) | 71% | 8% |
+| rule + chat session, low | 2 / 24 (8%) | 17% | 13% |
+| rule + history summary, medium | 21 / 24 (88%) | 88% | 8% |
+
+Every pending word listed came as the +1, after both new targets. Expected the obvious positions to raise the unprompted rate above the arena's 3%. Found: zero in 96 tries without the rule, whether as a summary, a chat session or at medium effort. gpt-oss reads the number as the count of words to guess, and only goes back when told the extra guess is for that. With the rule it goes back in most obvious cases (58% low, 88% medium, against 32% medium in arena positions), so the arena positions' low rate is partly that their +1s are hard to see. The chat session is again worse than a summary (8% against 58%). The one scenario no arm picked up was "kitchen" (Knife, Oven; Pan a bystander; Fork pending).
