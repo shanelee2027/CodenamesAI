@@ -67,7 +67,37 @@ the +1.
 
 ## Results
 
-To come: a simulated match against gbt_confident_plus_one, both teams'
-guessers `blindspot:0.2:0.5:sim:fresh_split`. Since the in-turn model
-ignores blind spots, both spymasters overrate their clues against this
-guesser by the same amount.
+**Against gpt-oss, with an LLM +1** (2026-12-02, label
+`blindspot01-vs-gbtw-gptoss-test-p1`). This model at b = 0.1, its guesser
+`clearplusone:deepinfra:openai/gpt-oss-120b:low` (codenames/guessers/clear_plus_one.py:
+the paper's ranking guesser, plus, after a miss, the +1 on the highest-ranked
+word the old clue clearly points at, if one is left), against gbt_win_value
+with plain gpt-oss, which never takes a +1. 300 test-word boards, both
+seatings, gpu_trees on both, no board discarded, 36 minutes, about $0.09.
+
+| | blind-spot + LLM +1 | GBT + policy iteration |
+|---|---|---|
+| win % | 50.7 [48.0, 53.3] | 49.3 |
+| mean k | 2.49 | 2.66 |
+| own words per clue | 1.89 | 1.88 |
+| assassin (% of games) | 9.8 | 10.3 |
+
+95% interval: bootstrap over boards. Boards won in both seatings 35
+against 31 (234 split), sign test p = 0.71.
+
+The +1 in these games: 848 of the history side's 2,103 turns ended on a
+wrong word; after 353 of them (42%) gpt-oss still had a word it called
+clear; it took the +1 110 times (the next turn has to be clean). The +1
+was its own word 74 times, neutral 29, the opponent's 4, the assassin 3.
+
+Thus no measurable gain. The simulated pairing (gbt_confident_plus_one,
+stopped at 1,475 games) was ahead by about 5 points; the upper end here is
++3.3, so the +1 is worth less against gpt-oss than against the simulated
+guesser. It is rare: a +1 in about one turn in twenty, about 0.12 extra
+own words per game net of the opponent's words, and three of the history
+side's losses came from a +1 on the assassin. The spymaster's side of it
+(smaller numbers, 2.49 against 2.66, when it leaves a word to the +1) does
+not show in the win rate either.
+
+Not run: the simulated match against gbt_confident_plus_one with
+`blindspot:0.2:0.5:sim:fresh_split` on both sides.
