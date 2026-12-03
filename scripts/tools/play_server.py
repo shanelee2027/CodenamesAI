@@ -591,9 +591,14 @@ class Engine:
         own = sorted((i for i, e in enumerate(entries) if e[1] == "a"), key=lambda i: -entries[i][2])
         # The words that are not ours the listener rates highest at pick 1: what
         # the clue could be taken for instead (shown with the targets on /compare).
-        risks = [{"word": entries[i][0], "role": entries[i][1]} for i in order
+        risks = [{"word": entries[i][0], "role": entries[i][1], "score": round(entries[i][2], 2)} for i in order
                  if entries[i][1] not in ("a", "pass")][:self.RISKS]
-        return {"targets": [entries[i][0] for i in own[:number]], "risks": risks, "order": out,
+        # The listener's raw score beside each meant-for word and near miss
+        # (its pick probabilities are a softmax of these), so the page can show
+        # how close the near misses came to the targets.
+        return {"targets": [entries[i][0] for i in own[:number]],
+                "target_scores": [round(entries[i][2], 2) for i in own[:number]], "score_kind": "score",
+                "risks": risks, "order": out,
                 "value": round(value, 3), "value_kind": kind,
                 **({"points_at": round(points, 2)} if points is not None else {})}
 
@@ -615,9 +620,13 @@ class Engine:
                 roles += [role] * len(got)
             z = sm.clue_stats.z_for_board(self.sims, words, sm.space)[idx]
         order = sorted(range(len(words)), key=lambda i: -z[i])
-        targets = [words[i] for i in order if roles[i] is Role.OWN][:number]
-        risks = [{"word": words[i], "role": ROLE_CODE[roles[i]]} for i in order if roles[i] is not Role.OWN][:self.RISKS]
-        return {"targets": targets, "risks": risks, "order": [],
+        own = [i for i in order if roles[i] is Role.OWN][:number]
+        risks = [{"word": words[i], "role": ROLE_CODE[roles[i]], "score": round(float(z[i]), 2)}
+                 for i in order if roles[i] is not Role.OWN][:self.RISKS]
+        # Standardized similarity beside each word, so the page can show how
+        # close the near misses came to the targets.
+        return {"targets": [words[i] for i in own], "target_scores": [round(float(z[i]), 2) for i in own],
+                "score_kind": "z", "risks": risks, "order": [],
                 "value": None if value is None else round(value, 3), "value_kind": kind}
 
     def position(self, seed: int, revealed: list[str], turn: str):

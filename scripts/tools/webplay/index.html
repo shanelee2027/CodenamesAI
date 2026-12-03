@@ -253,15 +253,23 @@ const esc = t => String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':
 const wordHtml = w => { const i=B.words.findIndex(x=>x.toLowerCase()===String(w).toLowerCase());
   return `<b class="w-${i<0?'n':B.roles[i]}">${esc(w)}</b>`; };
 
+// A word's score beside it: the listener's raw score, or the Gaussian
+// spymaster's standardized similarity.
+const scoreHtml = (e,x) => x==null ? '' : ` <span style="opacity:.65;font-size:.9em">${
+  x.toFixed(2)}</span>`;
+
 function showHistory(){
   if(!history.length){ $('history').innerHTML=''; return; }
   $('history').innerHTML = '<h2>Clue history</h2>' + history.map((h,n)=>{
     const e=h.expl;
     const meant = !e ? '<span class="lbl">working out…</span>'
       : e.error ? `<span class="lbl">${esc(e.error)}</span>`
-      : `<span class="lbl">Meant for:</span> ${(e.targets||[]).map(wordHtml).join(', ')||'—'}`
+      : `<span class="lbl">Meant for:</span> ${(e.targets||[]).map((w,i)=>wordHtml(w)+scoreHtml(e,(e.target_scores||[])[i])).join(', ')||'—'}`
         + ((e.risks||[]).length ? `<span class="sep">·</span><span class="lbl">Near misses:</span> `
-          + e.risks.map(r=>wordHtml(r.word)).join(', ') : '');
+          + e.risks.map(r=>wordHtml(r.word)+scoreHtml(e,r.score)).join(', ') : '')
+        + (e.score_kind ? `<div class="lbl" style="font-size:.85em">${e.score_kind==='score'
+            ? 'Numbers: the model\'s score for each word (higher = more likely picked; its pick probabilities are a softmax of these).'
+            : 'Numbers: standardized similarity to the clue (Numberbatch).'}</div>` : '');
     const guessed = h.guesses.length ? h.guesses.map(wordHtml).join(', ') : 'none';
     return `<div class="hturn${snap===n?' sel':''}" data-n="${n}" title="Show the board when this clue was given"><div class="who">${n+1}. ${teamName(h.turn)} · ${esc(SM[h.key]?SM[h.key].label:h.key)}</div>
       <div class="hclue">${esc(h.clue)} <span class="num">${h.number}</span></div>
