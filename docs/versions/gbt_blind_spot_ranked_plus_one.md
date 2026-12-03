@@ -66,3 +66,11 @@ Paired by board: +1.3 points [-0.8, +3.7] against the end of turn, +0.2
 [-1.5, +1.8] against the fixed slot, +1.2 [-0.7, +3.2] against the clear
 rule. The highest of the four, but no placement is measurably better than
 another, and none measurably beats gbt_win_value on 300 boards.
+
+**300 more boards** (seeds 300-599, label `blindspot-ranked-vs-gbtw-gptoss-test-p2`,
+61 minutes since nothing was cached, about $0.26): **49.5% [46.5, 52.5]**,
+boards won both seatings 40, lost both 43. The +1 taken 163 times, own 124.
+These boards are clean of the caveat above: RANK_SLOTS was read off games on
+seeds 0-299. Pooled, 600 boards: **50.7% [48.8, 52.8]**, boards both ways 80
+against 71 (p = 0.52). Thus the 52.0% on the first 300 boards was partly
+noise; the history-aware pairing is within a point of gbt_win_value.
