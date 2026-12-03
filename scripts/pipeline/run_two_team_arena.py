@@ -47,6 +47,8 @@ VS_SPYMASTER_NAMES = BASE_SPYMASTER_NAMES + spymaster_names("reference")
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--n-boards", type=int, default=20, help="number of fixed seeded boards to play (seeds 0..n-1)")
+    parser.add_argument("--first-seed", type=int, default=0,
+                        help="play seeds first..first+n-1 instead, e.g. to add new boards to a match under a new label")
     parser.add_argument("--guesser-pool-config", type=Path, default=DEFAULT_POOL_CONFIG,
                         help="where synthetic guesser names are looked up")
     parser.add_argument(
@@ -200,7 +202,7 @@ def main() -> None:
         kwargs["game_record_db"] = args.record_games
         kwargs["run_label"] = run_label
 
-    seeds = list(range(args.n_boards))
+    seeds = list(range(args.first_seed, args.first_seed + args.n_boards))
     if args.vocab != "base":
         if args.vs is None:
             parser.error("--vocab is only wired for head-to-head (--vs) runs")

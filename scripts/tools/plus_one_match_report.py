@@ -1,7 +1,9 @@
 """Report on a +1 match against gbt_win_value with gpt-oss (docs/versions/
 gbt_blind_spot_plus_one.md and its successors). No API calls.
 
-    python scripts/tools/plus_one_match_report.py <label> [<label to pair with> ...]
+    python scripts/tools/plus_one_match_report.py <label>[,<label>...] [<label to pair with> ...]
+
+Labels joined by commas are pooled (the same match on more boards).
 
 <label> is a run label in cache/llm_store.db's game_records; the history side
 is the seat that is not the plain opponent, gbt_win_value[gpu_trees=True]. Prints the history side's win rate with a 95%
@@ -28,8 +30,9 @@ def load(con, label: str):
     """{seed: [win for the history side, ...]}, Counter of +1 facts."""
     per: dict[int, list[float]] = defaultdict(list)
     st: Counter = Counter()
-    for lab, seed, bj, tj, win in con.execute(
-            "select label, seed, board, turns, winner from game_records where label like ?", (label + "|%",)):
+    rows = [r for part in label.split(",") for r in con.execute(
+        "select label, seed, board, turns, winner from game_records where label like ?", (part + "|%",))]
+    for lab, seed, bj, tj, win in rows:
         H = "A" if lab.split("|", 1)[1].startswith("A=" + HISTORY[label] + ",") else "B"
         per[seed].append(float(win == H))
         b = json.loads(bj)
@@ -60,7 +63,8 @@ def main() -> None:
     con = sqlite3.connect(DB, timeout=60)
     labels = sys.argv[1:]
     for lab in labels:
-        row = con.execute("select label from game_records where label like ? limit 1", (lab + "|%",)).fetchone()
+        row = con.execute("select label from game_records where label like ? limit 1",
+                          (lab.split(",")[0] + "|%",)).fetchone()
         if row is None:
             sys.exit(f"no games under {lab!r}")
         # The two seats; the history side is the one that is not the plain opponent.
