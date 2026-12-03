@@ -57,6 +57,13 @@ NAMES = {
     "margin_value_overpromise_listener:bd4c9454e474": "margin V + overpromise 0.5, strict",
     "margin_value_overpromise_listener:0288c5698292": "margin V + overpromise 1.0, strict",
     "floored_overpromise_listener:646834c252ac": "floored margin V + overpromise 1.0, strict",
+    # 2026-12-02: the paper's models and the history-aware one, against the
+    # incumbent as it is now built (its files changed since, so a new id).
+    "assoc_profile_listener:86f8ad63cc10": "assoc_profile (opponent, current build)",
+    "expected_words:768a62741f2b": "paper: Gaussian, sigma 1.5",
+    "fresh_split_listener:7ac3c9dbaf04": "paper: GBT",
+    "gbt_win_value:0f2a5849d94b": "paper: GBT + policy iteration",
+    "gbt_confident_plus_one:cbba59e0b61e": "history-aware: confident +1",
 }
 
 

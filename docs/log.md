@@ -8493,3 +8493,18 @@ Follow-up, same day: the guessed words get their scores too. `/api/explain` also
 ## 2026-12-02 — gbt_blind_spot_plus_one
 
 At the user's request, from seed 881991103: after TASTY 2 (Pie 5.24, Goat 2.58) the user took China (-0.57), and gbt_confident_plus_one still gave Goat 0.74 of the +1 and clued SHORES 1. Plackett-Luce cannot read a surprising miss (each pick is a fresh softmax over the words left). Two options discussed: blind spots (each word not picked is, per clue, invisible to the guesser with prior b; Bayes over which words were invisible given the picks) or Gaussian noise (Thurstone, where IIA fails); blind spots chosen, b = 0.2 by hand. Built as a new model plus a simulated guesser with the same blind spots (docs/versions/gbt_blind_spot_plus_one.md). On seed 881991103: P(Goat blind) 0.46, Goat's +1 0.74 → 0.43; after INSECTS P(Bat blind) 0.32, Bat's +1 0.74 → 0.52. Expected the turn-6 clue to change; found it does not: SHORES 1 still wins (W 0.706), since no 2-clue for Coast and Goat works under the GBT (CLIFF: Goat 0.81 below Death, Point and the assassin Pool; best 2-clue ROCKY 2 at W 0.625). Tests: 569 passed.
+
+## 2026-12-02 — Comfort of the paper models and the history-aware model
+
+At the user's request: playtesting suggested GBT + policy iteration's clues were easy to follow and the history-aware model's (gbt_confident_plus_one) were not. Comfort arena as before (configs/eval_suite_gptoss_subset_guess.json: two-step gpt-oss guesser, strict set, 100 held-out boards x 2, assoc_profile_listener as the fixed opponent; its files changed since October, so it has a new id, :86f8ad63cc10). Comfort = min(|clear set|, k) / k from the stored first answers (scripts/tools/plot_comfort_frontier.py, names added). Store backed up first (cache/backups/llm_store_2026-12-02_pre_comfort_paper.db). $0.24 of a $0.50 budget. The +1 pairing simulation (plusone-pair-sim2, 213 of 2,000 games) was stopped to free memory and restarted from the start as plusone-pair-sim3 afterwards; GBT workers need ~3.5 GB each, so the GBT runs used 4 workers (~20 min each), the Gaussian 6 (~8 min).
+
+| model | win% (95% CI) | comfort (95% CI) | mean k |
+|---|---|---|---|
+| paper: Gaussian, sigma 1.5 | 24.0 [18.5, 29.0] | 0.715 [0.682, 0.743] | 2.42 |
+| paper: GBT | 54.0 [47.5, 60.0] | 0.907 [0.894, 0.919] | 1.90 |
+| paper: GBT + policy iteration | 57.0 [52.0, 62.5] | 0.809 [0.788, 0.830] | 2.46 |
+| history-aware: confident +1 | 57.5 [52.0, 63.0] | 0.831 [0.811, 0.851] | 2.35 |
+
+Differences, board bootstrap: confident +1 - GBT+PI +0.022 [+0.012, +0.032]; GBT+PI - GBT -0.098 [-0.117, -0.079]; GBT - Gaussian +0.192 [+0.163, +0.221].
+
+Expected: the history-aware model less comfortable than GBT + policy iteration. Found: not on this measure; it is slightly more comfortable, with a slightly lower mean number. The large drop is from the GBT to GBT + policy iteration (larger numbers when the value function favours them). Caveat: the arena's guesser never takes the +1, and the history-aware model's clues differ from GBT + policy iteration's only after a miss, so most of its turns are the same model; a human who misses more often sees more of the positions where it leaves a word to the +1.
