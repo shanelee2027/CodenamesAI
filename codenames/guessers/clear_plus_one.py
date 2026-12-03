@@ -38,6 +38,12 @@ each turn the +1 is the banked word ranked highest for its own clue (ties:
 the most recent clue), placed by that rank. No new calls: the same
 relatedness answer and cached rankings.
 
+The inner guesser is the paper's one-call ranking guesser: gpt-oss
+(OpenAI-compatible) or an Anthropic model (`LLMGuesser`, e.g. Sonnet 5.5 at
+medium effort). Nothing about the +1 is fitted to the inner model: the
+spymasters that plan for it model gpt-oss, and a Sonnet run is a transfer
+test.
+
 Only "guess" counts, not "stretch": the +1 is for a word the guesser is
 sure of. One relatedness call per turn that ends on a wrong word, cached in
 cache/llm_store.db under the inner guesser's identity.
@@ -48,6 +54,7 @@ from __future__ import annotations
 from pathlib import Path
 
 from codenames.guessers.base import Guesser
+from codenames.guessers.llm import LLMGuesser
 from codenames.guessers.openai_compat import OpenAICompatGuesser
 from codenames.relatedness import PROMPT_VERSION, RelatednessAsker, RelatednessStore
 from codenames.similarity import SimilarityTensor
@@ -66,13 +73,13 @@ def rank_slot(rank: int) -> int:
 
 
 class ClearPlusOneGuesser(Guesser):
-    def __init__(self, inner: OpenAICompatGuesser, db_path: str | Path, version: str = PROMPT_VERSION,
+    def __init__(self, inner: OpenAICompatGuesser | LLMGuesser, db_path: str | Path, version: str = PROMPT_VERSION,
                  plus_one_after: int | None = None, order: str | None = None, bank: bool = False):
         if bank and order is None and plus_one_after is None:
             order = "rank"
         if bank and order != "rank":
             raise ValueError("a banking guesser places its +1 by rank (order='rank')")
-        if inner.allow_stop:
+        if getattr(inner, "allow_stop", False):
             raise ValueError("the inner guesser must be the plain ranking guesser (no STOP)")
         if order not in (None, "clear", "rank") or (order and plus_one_after is not None):
             raise ValueError("order is None, 'clear' or 'rank', and neither takes a fixed slot")

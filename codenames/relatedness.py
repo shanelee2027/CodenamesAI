@@ -152,18 +152,26 @@ class RelatednessAsker:
         prompt = PROMPTS[self.version].format(clue=clue, words="\n".join(candidates))
         problems = []
         for attempt in range(ATTEMPTS):
-            request = {"model": self.g.model, "max_completion_tokens": self.g.max_tokens,
-                       "messages": [{"role": "user", "content": prompt}]}
-            if self.g.reasoning_effort is not None:
-                request["reasoning_effort"] = self.g.reasoning_effort
-            resp = self.g._create(request)
-            text = resp.choices[0].message.content or ""
-            with self._lock:
-                self.usage["calls"] += 1
-                self.usage["retries"] += attempt > 0
-                if resp.usage is not None:
-                    self.usage["input_tokens"] += resp.usage.prompt_tokens or 0
-                    self.usage["output_tokens"] += resp.usage.completion_tokens or 0
+            if not hasattr(self.g, "_create"):
+                # An Anthropic guesser (codenames/guessers/llm.py): its own
+                # request settings; it counts its tokens in its own `usage`.
+                text, _ = self.g.complete(prompt)
+                with self._lock:
+                    self.usage["calls"] += 1
+                    self.usage["retries"] += attempt > 0
+            else:
+                request = {"model": self.g.model, "max_completion_tokens": self.g.max_tokens,
+                           "messages": [{"role": "user", "content": prompt}]}
+                if self.g.reasoning_effort is not None:
+                    request["reasoning_effort"] = self.g.reasoning_effort
+                resp = self.g._create(request)
+                text = resp.choices[0].message.content or ""
+                with self._lock:
+                    self.usage["calls"] += 1
+                    self.usage["retries"] += attempt > 0
+                    if resp.usage is not None:
+                        self.usage["input_tokens"] += resp.usage.prompt_tokens or 0
+                        self.usage["output_tokens"] += resp.usage.completion_tokens or 0
             try:
                 guess, stretch, unknown = parse(text, candidates)
             except ValueError as exc:

@@ -8617,3 +8617,11 @@ User's question: would a GBT predict "gpt-oss calls this word clear" better than
 Used as the prior of the clear-set +1 prediction, on the 1,605 history-side misses of the first two +1 matches: mean log-likelihood of gpt-oss's choice -1.461 (logistic) against -1.442 (GBT).
 
 Expected a modest gain, since the score already carries most of the signal. Found: a small one. The GBT removes 4% of the logistic's log-loss on the labels and improves the +1 prediction by 0.02 nats per miss, against the 0.21 the clear-set model gained over the blind-spot model. Not swapped into gbt_clear_spot_plus_one: a planning effect of about a point cannot show a change this size in a match. The booster is in cache/clear_gbt.txt.
+
+## The +1 guesser on Sonnet: code only (2026-12-03)
+
+User's request: what it takes to play gbt_clear_spot_plus_one with Sonnet guessing. The user ruled out fitting anything on Sonnet answers, so every piece of the spymaster's model of the +1 (the clear curve, RANK_SLOTS, the listener) stays fitted on gpt-oss and a Sonnet match is a transfer test. Sonnet's rankings and its answers to the relatedness question during a match are the evaluated guesser's play, not training data.
+
+`clearplusone:...:anthropic:<model>:<effort>` now wraps the Anthropic guesser too: `LLMGuesser.complete(prompt)` is the request code `_request` already had (model, effort, the thinking switch), split out so the relatedness question (codenames/relatedness.py) can use it; answers are stored under the guesser's cache id (`claude-sonnet-5-5+effort=medium`), apart from gpt-oss's. Tests with a fake Anthropic client (tests/test_clear_plus_one.py); 600 pass. No API calls.
+
+Cost estimate for the match (clear-spot with Sonnet plus the +1 against gbt_win_value with plain Sonnet, Sonnet 5.5 medium, the Section 5 guesser): the gpt-oss +1 matches had about 3.4 turns per side per game and 1.3 misses with a relatedness call per history-side game, so about 8 calls a game at the Section 5 rate of $0.0031 a call: about $0.26 for a 5-board pilot and $5 for 100 boards. Not run: Anthropic spend needs the user's approval.

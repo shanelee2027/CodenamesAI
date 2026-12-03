@@ -213,8 +213,9 @@ def build_guesser(spec: str, pool_config: Path | dict = DEFAULT_POOL_CONFIG) -> 
             a, _, rest = rest.partition(":")
             order = a.partition("=")[2]
         inner = build_guesser(rest, pool_config)
-        if not isinstance(inner, OpenAICompatGuesser):
-            raise ValueError(f"{spec!r}: clearplusone wraps a plain OpenAI-compatible ranking guesser")
+        if not isinstance(inner, (OpenAICompatGuesser, LLMGuesser)):
+            raise ValueError(f"{spec!r}: clearplusone wraps a plain LLM ranking guesser "
+                             "(OpenAI-compatible or Anthropic)")
         return ClearPlusOneGuesser(inner, DEFAULT_DB_PATH, plus_one_after=after, order=order, bank=bank)
     if provider == "sim":
         from codenames.guessers.listener_sample import PRESETS, ListenerSampleGuesser

@@ -242,6 +242,13 @@ class LLMGuesser(Guesser):
     def _request(self, clue: str, candidate_words: list[str], number: int | None) -> tuple[str, str | None]:
         count_note = f" for {number} word(s)" if number else ""
         prompt = _PROMPT_TEMPLATE.format(clue=clue, count_note=count_note, words="\n".join(candidate_words))
+        return self.complete(prompt)
+
+    def complete(self, prompt: str) -> tuple[str, str | None]:
+        """(the text answer, the stop reason) for one user prompt, with this
+        guesser's model, effort and thinking settings. Not cached here: the
+        ranking cache is _ranked's, and other questions (the relatedness
+        question, codenames/relatedness.py) keep their own."""
         request = {
             "model": self.model,
             "max_tokens": self.max_tokens,
