@@ -49,5 +49,24 @@ Three changes from `gbt_blind_spot_plus_one`
 
 ## Results
 
-To come: against `gbt_win_value` with plain gpt-oss, the same 300 test-word
-boards as `blindspot01-vs-gbtw-gptoss-test-p1` (50.7% [48.0, 53.3]).
+**Against gpt-oss** (2026-12-03, label `blindspot-early-vs-gbtw-gptoss-test-p1`):
+this model with `clearplusone:after=2:deepinfra:openai/gpt-oss-120b:low`
+against `gbt_win_value` with plain gpt-oss, the same 300 test-word boards
+and protocol as `blindspot01-vs-gbtw-gptoss-test-p1`, both seatings,
+gpu_trees on both, no board discarded, 33 minutes, about $0.02.
+
+| | early +1 | +1 at the end (previous match) |
+|---|---|---|
+| win % against gbt_win_value | 51.8 [49.2, 54.7] | 50.7 [48.0, 53.3] |
+| boards won both seatings / lost both | 40 / 29 (p = 0.23) | 35 / 31 (p = 0.71) |
+| mean k | 2.50 | 2.49 |
+| assassin (% of games) | 9.2 | 9.8 |
+| a word remembered after a miss | 372 | 353 |
+| +1 taken | 163 (89 in the slot, 74 at the end) | 110 |
+| +1 own / neutral / opponent / assassin | 111 / 40 / 9 / 3 | 74 / 29 / 4 / 3 |
+
+Paired by board, early minus end: +1.2 points [-0.8, +3.2].
+
+Thus the slot does what it was for: the +1 is taken 163 times instead of
+110, still own 68% of the time. The win rate moves up a point, inside the
+noise of 300 boards. Neither version beats gbt_win_value measurably.
