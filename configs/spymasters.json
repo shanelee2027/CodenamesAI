@@ -560,6 +560,23 @@
    "roles": [
     "exploration"
    ]
+  },
+  {
+   "_comment": "gbt_blind_spot_ranked_plus_one with the +1 predicted from gpt-oss's clear sets: each leftover word clear with prior sigmoid(1.0745 s - 2.3061) (fitted on stored gpt-oss clear-set labels, test words left out), picks Plackett-Luce over picked-or-clear words, and the guesser goes back whenever a clear word is left (no 0.5 gate). docs/versions/gbt_clear_spot_plus_one.md.",
+   "name": "gbt_clear_spot_plus_one",
+   "type": "gbt_clear_spot_plus_one",
+   "params": {
+    "shortlist": 1000,
+    "sigma": 1.5,
+    "max_rarity": 10.0,
+    "value_path": "cache/policy_iteration/gbt/V_round4.npz",
+    "confidence": 0.5,
+    "blind_rate": 0.1
+   },
+   "trained": true,
+   "roles": [
+    "exploration"
+   ]
   }
  ]
 }
