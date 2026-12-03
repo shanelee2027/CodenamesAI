@@ -525,6 +525,24 @@
    "roles": [
     "exploration"
    ]
+  },
+  {
+   "_comment": "gbt_blind_spot_plus_one for a guesser that takes the +1 before the new clue's first pick it does not call clear (all clear: at the end of the clean turn). The spymaster takes a word as clear for a clue when its GBT score is at least clear_cutoff, fitted on stored gpt-oss clear-set answers (92.8% of held-out words right); W enumerates the turn with the +1 placed that way. docs/versions/gbt_blind_spot_ordered_plus_one.md.",
+   "name": "gbt_blind_spot_ordered_plus_one",
+   "type": "gbt_blind_spot_ordered_plus_one",
+   "params": {
+    "shortlist": 1000,
+    "sigma": 1.5,
+    "max_rarity": 10.0,
+    "value_path": "cache/policy_iteration/gbt/V_round4.npz",
+    "confidence": 0.5,
+    "blind_rate": 0.1,
+    "clear_cutoff": 2.2
+   },
+   "trained": true,
+   "roles": [
+    "exploration"
+   ]
   }
  ]
 }

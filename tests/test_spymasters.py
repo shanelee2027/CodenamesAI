@@ -87,7 +87,8 @@ class TestRegistry:
                                 "leftover_plus_one_listener", "gaussian_win_value",
                                 "fresh_split_listener", "gbt_win_value", "gbt_reply_lookahead", "gbt_endgame_guess",
                                 "gbt_slip_recovery", "gbt_confident_plus_one", "gbt_blind_spot_plus_one",
-                                                               "gbt_blind_spot_early_plus_one"}
+                                                               "gbt_blind_spot_early_plus_one",
+                                                               "gbt_blind_spot_ordered_plus_one"}
 
     def test_the_paid_spymaster_is_never_picked_up_by_role(self):
         """Every game sonnet_spymaster plays costs money, so no arena may
@@ -116,7 +117,8 @@ class TestRegistry:
                                                                "win_actor_critic", "gaussian_win_value",
                                                                "gbt_win_value", "gbt_reply_lookahead", "gbt_endgame_guess",
                                                                "gbt_slip_recovery", "gbt_confident_plus_one", "gbt_blind_spot_plus_one",
-                                                               "gbt_blind_spot_early_plus_one"}
+                                                               "gbt_blind_spot_early_plus_one",
+                                                               "gbt_blind_spot_ordered_plus_one"}
 
     def test_spec_is_a_class_and_kwargs_tuple(self):
         from codenames.spymasters.registry import load_spymasters

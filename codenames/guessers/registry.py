@@ -135,13 +135,15 @@ def build_guesser(spec: str, pool_config: Path | dict = DEFAULT_POOL_CONFIG) -> 
                                         temperatures: per clue, each word is a blind spot
                                         with probability <rate>; picks and the +1 use only
                                         the words it sees (codenames/guessers/blind_spot.py)
-        clearplusone[:after=<s>]:<spec>
+        clearplusone[:after=<s>|:order=clear]:<spec>
                                         ClearPlusOneGuesser around an LLM ranking guesser:
                                         after a turn ends on a wrong word, takes the +1 on
                                         the highest-ranked word the clue clearly points at
                                         (relatedness "guess" set), if one is left; at the
                                         end of the next clean turn, or with after=<s> after
-                                        that turn's s-th pick (codenames/guessers/clear_plus_one.py)
+                                        that turn's s-th pick, or with order=clear before
+                                        the new clue's first pick it does not call clear
+                                        (codenames/guessers/clear_plus_one.py)
         sim:<preset>[:seed=<n>][:frozen]
                                         ListenerSampleGuesser: a fitted listener as the
                                         guesser, no API calls (codenames/guessers/
@@ -198,14 +200,17 @@ def build_guesser(spec: str, pool_config: Path | dict = DEFAULT_POOL_CONFIG) -> 
     if provider == "clearplusone":
         from codenames.guessers.clear_plus_one import ClearPlusOneGuesser
 
-        after = None
+        after, order = None, None
         if rest.startswith("after="):
             a, _, rest = rest.partition(":")
             after = int(a.partition("=")[2])
+        elif rest.startswith("order="):
+            a, _, rest = rest.partition(":")
+            order = a.partition("=")[2]
         inner = build_guesser(rest, pool_config)
         if not isinstance(inner, OpenAICompatGuesser):
             raise ValueError(f"{spec!r}: clearplusone wraps a plain OpenAI-compatible ranking guesser")
-        return ClearPlusOneGuesser(inner, DEFAULT_DB_PATH, plus_one_after=after)
+        return ClearPlusOneGuesser(inner, DEFAULT_DB_PATH, plus_one_after=after, order=order)
     if provider == "sim":
         from codenames.guessers.listener_sample import PRESETS, ListenerSampleGuesser
 

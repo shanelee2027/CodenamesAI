@@ -54,7 +54,10 @@ clue's s-th pick instead of at the end, when the clue's number is above s:
 the word it remembered is a better bet than the clue's late picks. A wrong
 +1 there ends the turn with the clue unfinished, so the guesser is asked
 for its memory of the new clue, as after any miss. With a number of s or
-less the +1 stays at the end. Without the attribute nothing changes.
+less the +1 stays at the end. A guesser with `plus_one_slot` chooses the
+slot itself, turn by turn (codenames/guessers/clear_plus_one.py, order
+"clear": before the first of the new clue's picks it does not call clear).
+Without either nothing changes.
 
 **History.** A spymaster with `uses_history = True` is given the game so far
 (`TurnContext.history`). Every other spymaster gets an empty history, as
@@ -188,9 +191,11 @@ def play_turn(
     result = TurnResult(clue=clue, number=number)
     # The +1 in a fixed slot (module docstring): after `plus_one_after` of
     # this clue's picks, when the clue asks for more than that.
-    slot = getattr(guesser, "plus_one_after", None)
-    early = (pending is not None and slot is not None and number > slot
-             and not board.is_revealed(pending) and len(attempts) > slot)
+    slot = None
+    if pending is not None and not board.is_revealed(pending):
+        slot = (guesser.plus_one_slot(clue, candidates, attempts, sims, number)
+                if hasattr(guesser, "plus_one_slot") else getattr(guesser, "plus_one_after", None))
+    early = slot is not None and number > slot and len(attempts) > slot
     for i, word in enumerate(attempts):
         if early and i == slot and not board.is_revealed(pending):
             result.plus_one = pending

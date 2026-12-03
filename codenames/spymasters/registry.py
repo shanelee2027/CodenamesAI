@@ -67,6 +67,7 @@ from codenames.spymasters.gaussian_win_value import GaussianWinValueSpymaster
 from codenames.spymasters.gbt_endgame_guess import GbtEndgameGuessSpymaster
 from codenames.spymasters.gbt_slip_recovery import GbtSlipRecoverySpymaster
 from codenames.spymasters.gbt_blind_spot_early_plus_one import GbtBlindSpotEarlyPlusOneSpymaster
+from codenames.spymasters.gbt_blind_spot_ordered_plus_one import GbtBlindSpotOrderedPlusOneSpymaster
 from codenames.spymasters.gbt_blind_spot_plus_one import GbtBlindSpotPlusOneSpymaster
 from codenames.spymasters.gbt_confident_plus_one import GbtConfidentPlusOneSpymaster
 from codenames.spymasters.gbt_reply_lookahead import GbtReplyLookaheadSpymaster
@@ -110,6 +111,7 @@ SPYMASTER_CLASSES: dict[str, type[Spymaster]] = {
     "gbt_confident_plus_one": GbtConfidentPlusOneSpymaster,
     "gbt_blind_spot_plus_one": GbtBlindSpotPlusOneSpymaster,
     "gbt_blind_spot_early_plus_one": GbtBlindSpotEarlyPlusOneSpymaster,
+    "gbt_blind_spot_ordered_plus_one": GbtBlindSpotOrderedPlusOneSpymaster,
     "leftover_plus_one_listener": LeftoverPlusOneListenerSpymaster,
     "profile_temperature_listener": ProfileTemperatureListenerSpymaster,
     "within_turn_listener": WithinTurnListenerSpymaster,

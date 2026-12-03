@@ -31,6 +31,9 @@ One doc per model, named for the model — see `CLAUDE.md`'s naming rule
   `gbt_blind_spot_plus_one` for a guesser that takes the +1 after the new
   clue's second pick, not at the end. A crude step toward comparing the +1
   word with the clue's next word.
+- [`gbt_blind_spot_ordered_plus_one`](gbt_blind_spot_ordered_plus_one.md):
+  the +1 before the new clue's first pick the guesser does not call clear;
+  the spymaster's "clear" is a GBT-score cutoff fitted on gpt-oss's answers.
 - [`association_listener`](association_listener.md): the incumbent retrained
   with free-association counts, plus a pass priced on the absolute level they
   give.

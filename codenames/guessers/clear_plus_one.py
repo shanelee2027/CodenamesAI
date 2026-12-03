@@ -19,7 +19,12 @@ of the guesser, so the question is asked about the start-of-turn board and
 nothing about the game since is shown to the LLM.
 
 With `plus_one_after = s` the +1 is taken after the new clue's s-th pick
-instead of at the end (codenames/game.py, "The +1 in a slot").
+instead of at the end (codenames/game.py, "The +1 in a slot"). With
+`order = "clear"` the slot is chosen turn by turn: the guesser is also asked
+which words the *new* clue clearly points at (one more relatedness call,
+only on turns with a remembered word), takes the new clue's picks in order
+while they are clear, then the +1, then the rest; when every pick is clear
+the +1 stays at the end (docs/versions/gbt_blind_spot_ordered_plus_one.md).
 
 Only "guess" counts, not "stretch": the +1 is for a word the guesser is
 sure of. One relatedness call per turn that ends on a wrong word, cached in
@@ -38,11 +43,14 @@ from codenames.similarity import SimilarityTensor
 
 class ClearPlusOneGuesser(Guesser):
     def __init__(self, inner: OpenAICompatGuesser, db_path: str | Path, version: str = PROMPT_VERSION,
-                 plus_one_after: int | None = None):
+                 plus_one_after: int | None = None, order: str | None = None):
         if inner.allow_stop:
             raise ValueError("the inner guesser must be the plain ranking guesser (no STOP)")
+        if order not in (None, "clear") or (order and plus_one_after is not None):
+            raise ValueError("order is None or 'clear', and 'clear' takes no fixed slot")
         self.inner, self.version = inner, version
         self.plus_one_after = plus_one_after
+        self.order = order
         self.asker = RelatednessAsker(inner, RelatednessStore(Path(db_path)), version)
 
     @property
@@ -67,5 +75,16 @@ class ClearPlusOneGuesser(Guesser):
         ranking = self.inner.rank_candidates(clue, list(candidate_words), sims, number=number)
         return next((w for w in ranking if w in clear), None)
 
+    def plus_one_slot(self, clue: str, candidate_words: list[str], attempts: list[str],
+                      sims: SimilarityTensor, number: int) -> int | None:
+        """Where this turn's +1 goes: before attempts[slot]; len(attempts)
+        (or None) means at the end of a clean turn."""
+        if self.order != "clear":
+            return self.plus_one_after
+        guess, _ = self.asker.ask(clue, list(candidate_words))
+        clear = set(guess)
+        return next((j for j, w in enumerate(attempts) if w not in clear), len(attempts))
+
     def __repr__(self) -> str:
-        return f"ClearPlusOneGuesser({self.inner!r}, plus_one_after={self.plus_one_after})"
+        return (f"ClearPlusOneGuesser({self.inner!r}, plus_one_after={self.plus_one_after}, "
+                f"order={self.order!r})")
