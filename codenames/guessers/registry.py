@@ -130,6 +130,11 @@ def build_guesser(spec: str, pool_config: Path | dict = DEFAULT_POOL_CONFIG) -> 
                                         clue's top remaining word with the +1 next turn
                                         if its probability is at least <confidence>
                                         (codenames/guessers/confident_plus_one.py)
+        blindspot:<rate>:<confidence>:<spec>
+                                        BlindSpotGuesser around a sim: guesser with pick
+                                        temperatures: per clue, each word is a blind spot
+                                        with probability <rate>; picks and the +1 use only
+                                        the words it sees (codenames/guessers/blind_spot.py)
         sim:<preset>[:seed=<n>][:frozen]
                                         ListenerSampleGuesser: a fitted listener as the
                                         guesser, no API calls (codenames/guessers/
@@ -174,6 +179,15 @@ def build_guesser(spec: str, pool_config: Path | dict = DEFAULT_POOL_CONFIG) -> 
         if not sep2:
             raise ValueError(f"{spec!r}: use plusone:<confidence>:<guesser spec>")
         return ConfidentPlusOneGuesser(build_guesser(base_spec, pool_config), confidence=float(conf))
+    if provider == "blindspot":
+        from codenames.guessers.blind_spot import BlindSpotGuesser
+
+        rate, _, rest2 = rest.partition(":")
+        conf, sep2, base_spec = rest2.partition(":")
+        if not sep2:
+            raise ValueError(f"{spec!r}: use blindspot:<rate>:<confidence>:<guesser spec>")
+        return BlindSpotGuesser(build_guesser(base_spec, pool_config), blind_rate=float(rate),
+                                confidence=float(conf))
     if provider == "sim":
         from codenames.guessers.listener_sample import PRESETS, ListenerSampleGuesser
 

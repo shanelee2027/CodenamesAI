@@ -86,7 +86,7 @@ class TestRegistry:
                                 "profile_temperature_listener", "online_vocab_listener",
                                 "leftover_plus_one_listener", "gaussian_win_value",
                                 "fresh_split_listener", "gbt_win_value", "gbt_reply_lookahead", "gbt_endgame_guess",
-                                "gbt_slip_recovery", "gbt_confident_plus_one"}
+                                "gbt_slip_recovery", "gbt_confident_plus_one", "gbt_blind_spot_plus_one"}
 
     def test_the_paid_spymaster_is_never_picked_up_by_role(self):
         """Every game sonnet_spymaster plays costs money, so no arena may
@@ -106,7 +106,7 @@ class TestRegistry:
         """The clue policies need a checkpoint from their training scripts,
         gaussian_win_value and gbt_win_value the V table from policy iteration, and
         gbt_reply_lookahead V and its offset table, gbt_endgame_guess and
-        gbt_slip_recovery and gbt_confident_plus_one V; every other
+        gbt_slip_recovery, gbt_confident_plus_one and gbt_blind_spot_plus_one V; every other
         registered spymaster is constructible straight from its config params."""
         from codenames.spymasters.registry import load_spymasters
 
@@ -114,7 +114,7 @@ class TestRegistry:
         assert {n for n, e in entries.items() if e.trained} == {"imitation_policy", "gptoss_reward_policy",
                                                                "win_actor_critic", "gaussian_win_value",
                                                                "gbt_win_value", "gbt_reply_lookahead", "gbt_endgame_guess",
-                                                               "gbt_slip_recovery", "gbt_confident_plus_one"}
+                                                               "gbt_slip_recovery", "gbt_confident_plus_one", "gbt_blind_spot_plus_one"}
 
     def test_spec_is_a_class_and_kwargs_tuple(self):
         from codenames.spymasters.registry import load_spymasters

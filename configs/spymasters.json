@@ -490,6 +490,23 @@
    "roles": [
     "exploration"
    ]
+  },
+  {
+   "_comment": "gbt_confident_plus_one, but after a miss it infers which of the clue's words the guesser does not see (a blind spot, prior blind_rate per word per clue) from how surprising the wrong pick was, and expects the +1 only on words it probably sees. docs/versions/gbt_blind_spot_plus_one.md.",
+   "name": "gbt_blind_spot_plus_one",
+   "type": "gbt_blind_spot_plus_one",
+   "params": {
+    "shortlist": 1000,
+    "sigma": 1.5,
+    "max_rarity": 10.0,
+    "value_path": "cache/policy_iteration/gbt/V_round4.npz",
+    "confidence": 0.5,
+    "blind_rate": 0.2
+   },
+   "trained": true,
+   "roles": [
+    "exploration"
+   ]
   }
 ]
 }

@@ -23,6 +23,10 @@ One doc per model, named for the model — see `CLAUDE.md`'s naming rule
 - [`gbt_confident_plus_one`](gbt_confident_plus_one.md): `gbt_win_value` that
   plans for its guesser's +1 on the unfinished clue's next word, taken only
   when the guesser is sure of it (probability at least 0.5).
+- [`gbt_blind_spot_plus_one`](gbt_blind_spot_plus_one.md): `gbt_confident_plus_one`
+  that reads a surprising wrong pick as a sign the guesser does not see a
+  word for that clue (a blind spot), and expects the +1 only on words it
+  probably sees.
 - [`association_listener`](association_listener.md): the incumbent retrained
   with free-association counts, plus a pass priced on the absolute level they
   give.
