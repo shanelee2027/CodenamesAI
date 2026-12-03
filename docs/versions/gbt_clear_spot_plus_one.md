@@ -53,4 +53,13 @@ reading of the last turn are gbt_blind_spot_ranked_plus_one's.
 
 ## Results
 
-To come: the same match against gbt_win_value with plain gpt-oss.
+**Against gpt-oss** (2026-12-03, label `clearspot-vs-gbtw-gptoss-test-p1`,
+seeds 0-299 as the other +1 matches, 34 minutes, about $0.02):
+**51.7% [49.3, 54.0]** against gbt_win_value; boards won both seatings 32,
+lost both 22 (p = 0.22); mean k 2.54 against 2.66. The +1 taken 153 times
+(own 98, neutral 43, opponent 9, assassin 3). Paired by board: -0.3 points
+[-2.7, +1.8] against gbt_blind_spot_ranked_plus_one (same placement,
+blind-spot prediction), +0.8 [-1.5, +3.2] against the no-planning
+diagnostic, +1.0 [-1.7, +3.7] against the first +1 model.
+
+Thus the better prediction of gpt-oss's +1 does not show in the win rate.

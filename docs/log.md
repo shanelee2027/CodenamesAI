@@ -8550,3 +8550,22 @@ Ranked match result (label `blindspot-ranked-vs-gbtw-gptoss-test-p1`, 34 min, us
 **Does the spymaster predict gpt-oss's +1?** (scripts/tools/compare_plus_one_predictors.py, the 1,605 history-side misses of the first two +1 matches, no API calls.) gpt-oss went back after 45%. The blind-spot prediction's P(go back) barely tracks it (32 / 57 / 49 / 59% went back in its bands 0-0.3 / 0.3-0.6 / 0.6-0.9 / 0.9+), and its top word was gpt-oss's half the time. Mean log-likelihood of gpt-oss's choice: blind-spot -1.672; clear words alone -1.709; clear-set posterior (prior sigmoid(1.0745 s - 2.3061) from the stored clear labels, picks over picked-or-clear words, no gate) -1.461. New model gbt_clear_spot_plus_one: the ranked placement with that prediction. 592 tests pass. Queued after the ranked model's extra boards.
 
 **Ranked model on 300 more boards** (seeds 300-599, `--first-seed 300`, label `blindspot-ranked-vs-gbtw-gptoss-test-p2`, 61 min with nothing cached; usage $0.41 -> $0.69, about $0.26, far above the $0.02 of the replays on seeds 0-299): **49.5% [46.5, 52.5]**; pooled with the first 300 boards **50.7% [48.8, 52.8]**, boards both ways 80 against 71 (p = 0.52). Expected the first 300's 52.0% to hold up; found it was partly noise. With $0.15 of the cap left, only the clear-set model's run on seeds 0-299 follows.
+
+**Clear-set model** (label `clearspot-vs-gbtw-gptoss-test-p1`, seeds 0-299, 34 min, usage $0.69 -> $0.71): **51.7% [49.3, 54.0]**, boards both ways 32 against 22 (p = 0.22); +1 taken 153 (own 98). Paired: -0.3 against the ranked model with the blind-spot prediction, +0.8 against the no-planning diagnostic. Expected the better prediction (log-likelihood -1.46 against -1.67) to add to the planning's point; found nothing measurable.
+
+### The night's +1 matches, together
+
+All against gbt_win_value with plain gpt-oss, the history side's guesser gpt-oss with an engine +1 (no history in any prompt), seeds 0-299 both seatings unless noted. Paid in all: $0.47 of the $0.60 granted (December usage $0.24 -> $0.71).
+
+| history side | +1 placement | win % [95% CI] | +1 taken (own) |
+|---|---|---|---|
+| gbt_blind_spot_plus_one, b = 0.1 | end of a clean turn | 50.7 [48.0, 53.3] | 110 (74) |
+| gbt_blind_spot_early_plus_one | after the 2nd pick | 51.8 [49.2, 54.7] | 163 (111) |
+| gbt_blind_spot_ordered_plus_one | before the first unclear pick | 50.8 [48.2, 53.5] | 177 (123) |
+| gbt_blind_spot_ranked_plus_one | by the word's old rank | 52.0 [49.3, 54.7] | 163 (109) |
+| the same, seeds 300-599 | by rank | 49.5 [46.5, 52.5] | 163 (124) |
+| the same, 600 boards pooled | by rank | 50.7 [48.8, 52.8] | 326 (233) |
+| gbt_clear_spot_plus_one | by rank | 51.7 [49.3, 54.0] | 153 (98) |
+| gbt_win_value (no planning) | after the 2nd pick | 50.8 [49.3, 52.3] | 121 (74) |
+
+Thus the history-aware pairings sit 0.5-2 points above 50%, and no variant is measurably above another or above gbt_win_value. The +1 is taken in about one turn in thirteen, right about two times in three, so it adds about 0.2 own words a game; the guesser's +1 alone is worth about a point (the diagnostic) and the spymaster's planning about another. Resolving a one-point difference would need several thousand games per variant, beyond the night's budget.
