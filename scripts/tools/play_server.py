@@ -452,11 +452,11 @@ SPYMASTERS.update({
                  "words and leave that one to the +1. Not in the paper. The value shown is W with the +1."},
     "gbt_blind_spot_plus_one": {
         "label": "GBT + policy iteration + blind-spot +1 (history-aware)", "paper": True, "listener": True,
-        "registry": "gbt_blind_spot_plus_one", "overrides": {}, "score_is": "win",
+        "registry": "gbt_blind_spot_plus_one", "overrides": {"blind_rate": 0.1}, "score_is": "win",
         "model": "listener_gbt_fresh_split.txt",
         "needs": ["listener_gbt_fresh_split.meta.json", "policy_iteration/gbt/V_round4.npz"],
         "about": "As the confident +1, but a surprising wrong pick counts as evidence. Each word may be a blind "
-                 "spot for a clue (prior 0.2): the guesser does not connect it to that clue. After a miss it "
+                 "spot for a clue (prior 0.1): the guesser does not connect it to that clue. After a miss it "
                  "infers which of the old clue's words the guesser did not see from the picks (taking a -0.57 "
                  "word over a 2.58 one suggests the 2.58 word is a blind spot), and expects the +1 only on words "
                  "it probably sees. Not in the paper. The value shown is W with the +1."},
