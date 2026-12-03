@@ -25,6 +25,10 @@ which words the *new* clue clearly points at (one more relatedness call,
 only on turns with a remembered word), takes the new clue's picks in order
 while they are clear, then the +1, then the rest; when every pick is clear
 the +1 stays at the end (docs/versions/gbt_blind_spot_ordered_plus_one.md).
+With `order = "rank"` the slot comes from the +1 word's rank in its own
+clue's ranking (`RANK_SLOTS`; the cached ranking of that turn, so no new
+call): it goes after every new pick that is right more often than a +1 of
+that rank (docs/versions/gbt_blind_spot_ranked_plus_one.md).
 
 Only "guess" counts, not "stretch": the +1 is for a word the guesser is
 sure of. One relatedness call per turn that ends on a wrong word, cached in
@@ -40,14 +44,26 @@ from codenames.guessers.openai_compat import OpenAICompatGuesser
 from codenames.relatedness import PROMPT_VERSION, RelatednessAsker, RelatednessStore
 from codenames.similarity import SimilarityTensor
 
+# The +1's slot by its rank in its own clue's gpt-oss ranking (6 = 6th or
+# lower). Measured in the two finished +1 matches against gpt-oss
+# (scripts/tools/plus_one_by_rank.py): a +1 ranked 2nd / 3rd / 4th / 5th /
+# 6th+ was own 82 / 74 / 68 / 60 / 54% of the time, a clue's 1st / 2nd /
+# 3rd / 4th+ picks 96 / 79 / 57 / 44%. Each +1 goes after the picks that beat
+# it. A rank-1 word cannot be remembered (the turn always takes it).
+RANK_SLOTS = {1: 1, 2: 1, 3: 2, 4: 2, 5: 2, 6: 3}
+
+
+def rank_slot(rank: int) -> int:
+    return RANK_SLOTS[min(max(rank, 1), 6)]
+
 
 class ClearPlusOneGuesser(Guesser):
     def __init__(self, inner: OpenAICompatGuesser, db_path: str | Path, version: str = PROMPT_VERSION,
                  plus_one_after: int | None = None, order: str | None = None):
         if inner.allow_stop:
             raise ValueError("the inner guesser must be the plain ranking guesser (no STOP)")
-        if order not in (None, "clear") or (order and plus_one_after is not None):
-            raise ValueError("order is None or 'clear', and 'clear' takes no fixed slot")
+        if order not in (None, "clear", "rank") or (order and plus_one_after is not None):
+            raise ValueError("order is None, 'clear' or 'rank', and neither takes a fixed slot")
         self.inner, self.version = inner, version
         self.plus_one_after = plus_one_after
         self.order = order
@@ -76,9 +92,17 @@ class ClearPlusOneGuesser(Guesser):
         return next((w for w in ranking if w in clear), None)
 
     def plus_one_slot(self, clue: str, candidate_words: list[str], attempts: list[str],
-                      sims: SimilarityTensor, number: int) -> int | None:
+                      sims: SimilarityTensor, number: int, pending: str | None = None,
+                      pending_from: tuple | None = None) -> int | None:
         """Where this turn's +1 goes: before attempts[slot]; len(attempts)
-        (or None) means at the end of a clean turn."""
+        (or None) means at the end of a clean turn. `pending_from`: the
+        (clue, start-of-turn words, number) the +1 word was remembered for."""
+        if self.order == "rank":
+            if pending is None or pending_from is None:
+                return None
+            old_clue, old_words, old_number = pending_from
+            ranking = self.inner.rank_candidates(old_clue, list(old_words), sims, number=old_number)
+            return rank_slot(ranking.index(pending) + 1) if pending in ranking else None
         if self.order != "clear":
             return self.plus_one_after
         guess, _ = self.asker.ask(clue, list(candidate_words))

@@ -137,6 +137,7 @@ class TurnResult:
     slips: list[int] = field(default_factory=list)   # indices into `guesses` that were slips
     remembered: str | None = None    # the word a slip-recovering guesser realises was meant
     plus_one: str | None = None      # the word guessed as the +1, from the previous turn's memory
+    memory_of: tuple | None = None   # (clue, start-of-turn words, number) the `remembered` word is for
 
 
 def _reveal(board, result: TurnResult, word: str) -> bool:
@@ -163,6 +164,7 @@ def play_turn(
     sims: SimilarityTensor,
     history: tuple = (),
     pending: str | None = None,
+    pending_from: tuple | None = None,
 ) -> TurnResult:
     """One turn. `history` (PastTurn, oldest first) goes to the spymaster's
     TurnContext; `pending` is the word this team's slip-recovering guesser
@@ -193,7 +195,8 @@ def play_turn(
     # this clue's picks, when the clue asks for more than that.
     slot = None
     if pending is not None and not board.is_revealed(pending):
-        slot = (guesser.plus_one_slot(clue, candidates, attempts, sims, number)
+        slot = (guesser.plus_one_slot(clue, candidates, attempts, sims, number,
+                                      pending=pending, pending_from=pending_from)
                 if hasattr(guesser, "plus_one_slot") else getattr(guesser, "plus_one_after", None))
     early = slot is not None and number > slot and len(attempts) > slot
     for i, word in enumerate(attempts):
@@ -204,6 +207,7 @@ def play_turn(
                 if result.ended_reason in ("neutral", "opponent") and hasattr(guesser, "remember_after_miss"):
                     left = [w for w in candidates if not board.is_revealed(w)]
                     result.remembered = guesser.remember_after_miss(clue, candidates, left, sims, number)
+                    result.memory_of = (clue, tuple(candidates), number)
                 return result
         if board.is_revealed(word):       # the +1 took it already
             continue
@@ -216,6 +220,7 @@ def play_turn(
             elif result.ended_reason in ("neutral", "opponent") and hasattr(guesser, "remember_after_miss"):
                 left = [w for w in candidates if not board.is_revealed(w)]
                 result.remembered = guesser.remember_after_miss(clue, candidates, left, sims, number)
+                result.memory_of = (clue, tuple(candidates), number)
             return result
 
     if not stopped and pending is not None and not board.is_revealed(pending) and result.plus_one is None:
@@ -297,6 +302,7 @@ def play_two_team_game(
     result = TwoTeamGameResult(seed=board.seed)
     turn_order = ["A", "B"]
     remembered: dict[str, str | None] = {"A": None, "B": None}
+    memory_of: dict[str, tuple | None] = {"A": None, "B": None}
     for half_turn in range(max_turns * 2):
         team = turn_order[half_turn % 2]
         side = sides[team]
@@ -308,8 +314,9 @@ def play_two_team_game(
                                      guesses=tuple(w for w, _ in t.turn.guesses),
                                      plus_one=t.turn.plus_one) for t in result.turns)
         turn = play_turn(view, side["spymaster"], side["guesser"], sims, history=history,
-                         pending=remembered[team])
+                         pending=remembered[team], pending_from=memory_of[team])
         remembered[team] = turn.remembered
+        memory_of[team] = turn.memory_of
         result.turns.append(TwoTeamTurnResult(team=team, turn=turn))
         result.total_reward[team] += turn.reward
 

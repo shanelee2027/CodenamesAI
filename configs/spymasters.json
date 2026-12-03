@@ -543,6 +543,23 @@
    "roles": [
     "exploration"
    ]
+  },
+  {
+   "_comment": "gbt_blind_spot_plus_one for a guesser that places the +1 by the word's rank for its own clue: ranked 2nd after the new clue's 1st pick, 3rd-5th after its 2nd, 6th or lower after its 3rd (RANK_SLOTS, from the measured accuracy of +1 words and of picks against gpt-oss). The spymaster ranks by the old clue's GBT scores. docs/versions/gbt_blind_spot_ranked_plus_one.md.",
+   "name": "gbt_blind_spot_ranked_plus_one",
+   "type": "gbt_blind_spot_ranked_plus_one",
+   "params": {
+    "shortlist": 1000,
+    "sigma": 1.5,
+    "max_rarity": 10.0,
+    "value_path": "cache/policy_iteration/gbt/V_round4.npz",
+    "confidence": 0.5,
+    "blind_rate": 0.1
+   },
+   "trained": true,
+   "roles": [
+    "exploration"
+   ]
   }
  ]
 }

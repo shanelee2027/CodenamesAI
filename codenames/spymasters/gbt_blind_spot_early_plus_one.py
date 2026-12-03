@@ -129,7 +129,10 @@ class GbtBlindSpotEarlyPlusOneSpymaster(GbtBlindSpotPlusOneSpymaster):
         super().__init__(*args, **kwargs)
         self.plus_one_after = int(plus_one_after)
 
-    def leftover_detail(self, board, history: tuple[PastTurn, ...], sims):
+    def _last_turn(self, board, history: tuple[PastTurn, ...], sims):
+        """(start-of-turn words, the old clue's GBT scores over them, the
+        clue's picks as indices, the indices the +1 may take, the turn's
+        guesses), or None when our last turn left no clue unfinished."""
         prev_i = next((i for i in range(len(history) - 1, -1, -1) if history[i].ours), None)
         if prev_i is None:
             return None
@@ -151,7 +154,14 @@ class GbtBlindSpotEarlyPlusOneSpymaster(GbtBlindSpotPlusOneSpymaster):
         index = {w: j for j, w in enumerate(start)}
         picked = [index[g] for g in clue_picks]
         left = [j for j, w in enumerate(start) if w not in guesses]
-        pi, p_blind = blind_spot_leftover(S[0], start, picked, self.pick_temperatures, self.blind_rate,
+        return start, S[0], picked, left, guesses
+
+    def leftover_detail(self, board, history: tuple[PastTurn, ...], sims):
+        got = self._last_turn(board, history, sims)
+        if got is None:
+            return None
+        start, s, picked, left, _ = got
+        pi, p_blind = blind_spot_leftover(s, start, picked, self.pick_temperatures, self.blind_rate,
                                           self.confidence, left, self.enumerate_top)
         return {w: q for w, q in pi.items() if not board.is_revealed(w)}, p_blind
 

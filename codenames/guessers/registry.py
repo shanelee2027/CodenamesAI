@@ -135,15 +135,16 @@ def build_guesser(spec: str, pool_config: Path | dict = DEFAULT_POOL_CONFIG) -> 
                                         temperatures: per clue, each word is a blind spot
                                         with probability <rate>; picks and the +1 use only
                                         the words it sees (codenames/guessers/blind_spot.py)
-        clearplusone[:after=<s>|:order=clear]:<spec>
+        clearplusone[:after=<s>|:order=clear|:order=rank]:<spec>
                                         ClearPlusOneGuesser around an LLM ranking guesser:
                                         after a turn ends on a wrong word, takes the +1 on
                                         the highest-ranked word the clue clearly points at
                                         (relatedness "guess" set), if one is left; at the
                                         end of the next clean turn, or with after=<s> after
                                         that turn's s-th pick, or with order=clear before
-                                        the new clue's first pick it does not call clear
-                                        (codenames/guessers/clear_plus_one.py)
+                                        the new clue's first pick it does not call clear,
+                                        or with order=rank at a slot set by the +1 word's
+                                        rank for its own clue (codenames/guessers/clear_plus_one.py)
         sim:<preset>[:seed=<n>][:frozen]
                                         ListenerSampleGuesser: a fitted listener as the
                                         guesser, no API calls (codenames/guessers/
