@@ -47,4 +47,22 @@ linear in pi and the split is exact; tested).
 
 ## Results
 
-To come: the same match as the other +1 variants.
+**Against gpt-oss** (2026-12-03, label `blindspot-ranked-vs-gbtw-gptoss-test-p1`,
+same 300 test-word boards and protocol, 34 minutes, about $0.01;
+scripts/tools/plus_one_match_report.py): **52.0% [49.3, 54.7]** against
+gbt_win_value; boards won both seatings 40, lost both 28 (p = 0.18); mean k
+2.53 against 2.65; assassin 9.8% against 10.8%. The +1 was taken 163 times:
+before the new clue's 2nd pick 25, 3rd 74, 4th 1, at the end 63; own 109,
+neutral 41, opponent 10, assassin 3.
+
+| +1 placement | win % vs gbt_win_value | +1 taken | own |
+|---|---|---|---|
+| end of a clean turn | 50.7 [48.0, 53.3] | 110 | 74 |
+| after the 2nd pick | 51.8 [49.2, 54.7] | 163 | 111 |
+| before the first unclear pick | 50.8 [48.2, 53.5] | 177 | 123 |
+| by its rank (this model) | 52.0 [49.3, 54.7] | 163 | 109 |
+
+Paired by board: +1.3 points [-0.8, +3.7] against the end of turn, +0.2
+[-1.5, +1.8] against the fixed slot, +1.2 [-0.7, +3.2] against the clear
+rule. The highest of the four, but no placement is measurably better than
+another, and none measurably beats gbt_win_value on 300 boards.
