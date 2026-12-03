@@ -47,6 +47,7 @@ class PastTurn:
     clue: str
     number: int
     guesses: tuple[str, ...] = ()
+    plus_one: str | None = None      # the guess among `guesses` that was the +1, if any
 
 
 @dataclass(frozen=True)

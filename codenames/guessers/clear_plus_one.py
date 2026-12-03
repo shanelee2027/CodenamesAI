@@ -18,6 +18,9 @@ The ranking for a clue is fixed once the clue is read, as in the GBT's model
 of the guesser, so the question is asked about the start-of-turn board and
 nothing about the game since is shown to the LLM.
 
+With `plus_one_after = s` the +1 is taken after the new clue's s-th pick
+instead of at the end (codenames/game.py, "The +1 in a slot").
+
 Only "guess" counts, not "stretch": the +1 is for a word the guesser is
 sure of. One relatedness call per turn that ends on a wrong word, cached in
 cache/llm_store.db under the inner guesser's identity.
@@ -34,10 +37,12 @@ from codenames.similarity import SimilarityTensor
 
 
 class ClearPlusOneGuesser(Guesser):
-    def __init__(self, inner: OpenAICompatGuesser, db_path: str | Path, version: str = PROMPT_VERSION):
+    def __init__(self, inner: OpenAICompatGuesser, db_path: str | Path, version: str = PROMPT_VERSION,
+                 plus_one_after: int | None = None):
         if inner.allow_stop:
             raise ValueError("the inner guesser must be the plain ranking guesser (no STOP)")
         self.inner, self.version = inner, version
+        self.plus_one_after = plus_one_after
         self.asker = RelatednessAsker(inner, RelatednessStore(Path(db_path)), version)
 
     @property
@@ -63,4 +68,4 @@ class ClearPlusOneGuesser(Guesser):
         return next((w for w in ranking if w in clear), None)
 
     def __repr__(self) -> str:
-        return f"ClearPlusOneGuesser({self.inner!r})"
+        return f"ClearPlusOneGuesser({self.inner!r}, plus_one_after={self.plus_one_after})"

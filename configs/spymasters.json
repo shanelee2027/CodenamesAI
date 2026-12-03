@@ -507,6 +507,24 @@
    "roles": [
     "exploration"
    ]
+  },
+  {
+   "_comment": "gbt_blind_spot_plus_one for a guesser that takes the +1 after the new clue's second pick when the number is above 2, not at the end of a clean turn; W counts the +1 in that slot, and the last turn is read with the +1 guess known. A crude step: the better version compares the +1 word with the clue's next word turn by turn. docs/versions/gbt_blind_spot_early_plus_one.md.",
+   "name": "gbt_blind_spot_early_plus_one",
+   "type": "gbt_blind_spot_early_plus_one",
+   "params": {
+    "shortlist": 1000,
+    "sigma": 1.5,
+    "max_rarity": 10.0,
+    "value_path": "cache/policy_iteration/gbt/V_round4.npz",
+    "confidence": 0.5,
+    "blind_rate": 0.1,
+    "plus_one_after": 2
+   },
+   "trained": true,
+   "roles": [
+    "exploration"
+   ]
   }
-]
+ ]
 }

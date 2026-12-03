@@ -48,6 +48,14 @@ whenever its turn ends on a word that is not its team's, which word of the
 unfinished clue it is sure of, if any. That word is then taken as the +1
 exactly as above.
 
+**The +1 in a slot** (docs/versions/gbt_blind_spot_early_plus_one.md). A
+guesser with `plus_one_after = s` takes the remembered word after the new
+clue's s-th pick instead of at the end, when the clue's number is above s:
+the word it remembered is a better bet than the clue's late picks. A wrong
++1 there ends the turn with the clue unfinished, so the guesser is asked
+for its memory of the new clue, as after any miss. With a number of s or
+less the +1 stays at the end. Without the attribute nothing changes.
+
 **History.** A spymaster with `uses_history = True` is given the game so far
 (`TurnContext.history`). Every other spymaster gets an empty history, as
 before.
@@ -178,7 +186,22 @@ def play_turn(
         return TurnResult(clue=clue, number=number, ended_reason="no_guesses")
 
     result = TurnResult(clue=clue, number=number)
+    # The +1 in a fixed slot (module docstring): after `plus_one_after` of
+    # this clue's picks, when the clue asks for more than that.
+    slot = getattr(guesser, "plus_one_after", None)
+    early = (pending is not None and slot is not None and number > slot
+             and not board.is_revealed(pending) and len(attempts) > slot)
     for i, word in enumerate(attempts):
+        if early and i == slot and not board.is_revealed(pending):
+            result.plus_one = pending
+            if _reveal(board, result, pending):
+                # The clue itself is unfinished: remember its next word, as after a miss.
+                if result.ended_reason in ("neutral", "opponent") and hasattr(guesser, "remember_after_miss"):
+                    left = [w for w in candidates if not board.is_revealed(w)]
+                    result.remembered = guesser.remember_after_miss(clue, candidates, left, sims, number)
+                return result
+        if board.is_revealed(word):       # the +1 took it already
+            continue
         if i < len(slipped) and slipped[i]:
             result.slips.append(len(result.guesses))
         if _reveal(board, result, word):
@@ -190,7 +213,7 @@ def play_turn(
                 result.remembered = guesser.remember_after_miss(clue, candidates, left, sims, number)
             return result
 
-    if not stopped and pending is not None and not board.is_revealed(pending):
+    if not stopped and pending is not None and not board.is_revealed(pending) and result.plus_one is None:
         result.plus_one = pending
         if _reveal(board, result, pending):
             return result
@@ -277,7 +300,8 @@ def play_two_team_game(
         history = ()
         if getattr(side["spymaster"], "uses_history", False):
             history = tuple(PastTurn(ours=t.team == team, clue=t.turn.clue, number=t.turn.number,
-                                     guesses=tuple(w for w, _ in t.turn.guesses)) for t in result.turns)
+                                     guesses=tuple(w for w, _ in t.turn.guesses),
+                                     plus_one=t.turn.plus_one) for t in result.turns)
         turn = play_turn(view, side["spymaster"], side["guesser"], sims, history=history,
                          pending=remembered[team])
         remembered[team] = turn.remembered

@@ -27,6 +27,10 @@ One doc per model, named for the model — see `CLAUDE.md`'s naming rule
   that reads a surprising wrong pick as a sign the guesser does not see a
   word for that clue (a blind spot), and expects the +1 only on words it
   probably sees.
+- [`gbt_blind_spot_early_plus_one`](gbt_blind_spot_early_plus_one.md):
+  `gbt_blind_spot_plus_one` for a guesser that takes the +1 after the new
+  clue's second pick, not at the end. A crude step toward comparing the +1
+  word with the clue's next word.
 - [`association_listener`](association_listener.md): the incumbent retrained
   with free-association counts, plus a pass priced on the absolute level they
   give.
