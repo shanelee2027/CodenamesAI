@@ -598,6 +598,7 @@ class Engine:
         # how close the near misses came to the targets.
         return {"targets": [entries[i][0] for i in own[:number]],
                 "target_scores": [round(entries[i][2], 2) for i in own[:number]], "score_kind": "score",
+                "scores": {e[0]: round(e[2], 2) for e in entries if e[1] != "pass"},
                 "risks": risks, "order": out,
                 "value": round(value, 3), "value_kind": kind,
                 **({"points_at": round(points, 2)} if points is not None else {})}
@@ -626,7 +627,8 @@ class Engine:
         # Standardized similarity beside each word, so the page can show how
         # close the near misses came to the targets.
         return {"targets": [words[i] for i in own], "target_scores": [round(float(z[i]), 2) for i in own],
-                "score_kind": "z", "risks": risks, "order": [],
+                "score_kind": "z", "scores": {w: round(float(x), 2) for w, x in zip(words, z)},
+                "risks": risks, "order": [],
                 "value": None if value is None else round(value, 3), "value_kind": kind}
 
     def position(self, seed: int, revealed: list[str], turn: str):

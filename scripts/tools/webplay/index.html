@@ -266,14 +266,16 @@ function showHistory(){
       : e.error ? `<span class="lbl">${esc(e.error)}</span>`
       : `<span class="lbl">Meant for:</span> ${(e.targets||[]).map((w,i)=>wordHtml(w)+scoreHtml(e,(e.target_scores||[])[i])).join(', ')||'—'}`
         + ((e.risks||[]).length ? `<span class="sep">·</span><span class="lbl">Near misses:</span> `
-          + e.risks.map(r=>wordHtml(r.word)+scoreHtml(e,r.score)).join(', ') : '')
-        + (e.score_kind ? `<div class="lbl" style="font-size:.85em">${e.score_kind==='score'
-            ? 'Numbers: the model\'s score for each word (higher = more likely picked; its pick probabilities are a softmax of these).'
-            : 'Numbers: standardized similarity to the clue (Numberbatch).'}</div>` : '');
-    const guessed = h.guesses.length ? h.guesses.map(wordHtml).join(', ') : 'none';
+          + e.risks.map(r=>wordHtml(r.word)+scoreHtml(e,r.score)).join(', ') : '');
+    const note = e && e.score_kind ? `<div class="lbl" style="font-size:.85em">${e.score_kind==='score'
+            ? 'Numbers: the model\'s score for each word for this clue (higher = more likely picked; its pick probabilities are a softmax of these).'
+            : 'Numbers: standardized similarity to this clue (Numberbatch).'}</div>` : '';
+    // Each guessed word with its score for this clue (also for a +1 that went back to an earlier clue).
+    const sc = {}; if(e&&e.scores) for(const [w,x] of Object.entries(e.scores)) sc[w.toLowerCase()]=x;
+    const guessed = h.guesses.length ? h.guesses.map(w=>wordHtml(w)+scoreHtml(e||{},sc[String(w).toLowerCase()])).join(', ') : 'none';
     return `<div class="hturn${snap===n?' sel':''}" data-n="${n}" title="Show the board when this clue was given"><div class="who">${n+1}. ${teamName(h.turn)} · ${esc(SM[h.key]?SM[h.key].label:h.key)}</div>
       <div class="hclue">${esc(h.clue)} <span class="num">${h.number}</span></div>
-      <div>${meant}</div><div><span class="lbl">Guessed:</span> ${guessed}</div></div>`;
+      <div>${meant}</div><div><span class="lbl">Guessed:</span> ${guessed}</div>${note}</div>`;
   }).join('');
   $('history').querySelectorAll('.hturn').forEach(el =>
     el.onclick = () => showSnap(+el.dataset.n === snap ? null : +el.dataset.n));
