@@ -59,6 +59,14 @@ slot itself, turn by turn (codenames/guessers/clear_plus_one.py, order
 "clear": before the first of the new clue's picks it does not call clear).
 Without either nothing changes.
 
+**The bank** (docs/versions/gbt_banked_plus_one.md). A guesser with
+`banks = True` keeps every word it remembers, not only the last: after a
+miss `bank_after_miss` gives all the words of the unfinished clue it would
+go back for (`TurnResult.banked`), and they stay, per team, until revealed.
+Each turn `choose_from_bank` picks one of them as the turn's remembered
+word, taken as the +1 as above; the rest wait. The rules allow one extra
+guess per turn, so one banked word per turn.
+
 **History.** A spymaster with `uses_history = True` is given the game so far
 (`TurnContext.history`). Every other spymaster gets an empty history, as
 before.
@@ -138,6 +146,19 @@ class TurnResult:
     remembered: str | None = None    # the word a slip-recovering guesser realises was meant
     plus_one: str | None = None      # the word guessed as the +1, from the previous turn's memory
     memory_of: tuple | None = None   # (clue, start-of-turn words, number) the `remembered` word is for
+    banked: tuple = ()               # a banking guesser's words for this clue (module docstring, "The bank")
+
+
+def _remember_after_miss(guesser, board, result: TurnResult, clue: str, candidates: list[str], sims,
+                         number: int) -> None:
+    """The turn ended on a wrong word with the clue unfinished: what the guesser keeps of it."""
+    left = [w for w in candidates if not board.is_revealed(w)]
+    if getattr(guesser, "banks", False):
+        result.banked = tuple(guesser.bank_after_miss(clue, candidates, left, sims, number))
+        result.remembered = result.banked[0] if result.banked else None
+    else:
+        result.remembered = guesser.remember_after_miss(clue, candidates, left, sims, number)
+    result.memory_of = (clue, tuple(candidates), number)
 
 
 def _reveal(board, result: TurnResult, word: str) -> bool:
@@ -205,9 +226,7 @@ def play_turn(
             if _reveal(board, result, pending):
                 # The clue itself is unfinished: remember its next word, as after a miss.
                 if result.ended_reason in ("neutral", "opponent") and hasattr(guesser, "remember_after_miss"):
-                    left = [w for w in candidates if not board.is_revealed(w)]
-                    result.remembered = guesser.remember_after_miss(clue, candidates, left, sims, number)
-                    result.memory_of = (clue, tuple(candidates), number)
+                    _remember_after_miss(guesser, board, result, clue, candidates, sims, number)
                 return result
         if board.is_revealed(word):       # the +1 took it already
             continue
@@ -218,9 +237,7 @@ def play_turn(
                     and getattr(guesser, "recover", True) and i < len(slipped) and slipped[i]):
                 result.remembered = next((w for w in careful if w != STOP and not board.is_revealed(w)), None)
             elif result.ended_reason in ("neutral", "opponent") and hasattr(guesser, "remember_after_miss"):
-                left = [w for w in candidates if not board.is_revealed(w)]
-                result.remembered = guesser.remember_after_miss(clue, candidates, left, sims, number)
-                result.memory_of = (clue, tuple(candidates), number)
+                _remember_after_miss(guesser, board, result, clue, candidates, sims, number)
             return result
 
     if not stopped and pending is not None and not board.is_revealed(pending) and result.plus_one is None:
@@ -303,6 +320,7 @@ def play_two_team_game(
     turn_order = ["A", "B"]
     remembered: dict[str, str | None] = {"A": None, "B": None}
     memory_of: dict[str, tuple | None] = {"A": None, "B": None}
+    bank: dict[str, list[tuple[str, tuple]]] = {"A": [], "B": []}     # (word, the clue it is for)
     for half_turn in range(max_turns * 2):
         team = turn_order[half_turn % 2]
         side = sides[team]
@@ -313,8 +331,17 @@ def play_two_team_game(
             history = tuple(PastTurn(ours=t.team == team, clue=t.turn.clue, number=t.turn.number,
                                      guesses=tuple(w for w, _ in t.turn.guesses),
                                      plus_one=t.turn.plus_one) for t in result.turns)
+        banks = getattr(side["guesser"], "banks", False)
+        if banks:
+            bank[team] = [e for e in bank[team] if not view.is_revealed(e[0])]
+            remembered[team], memory_of[team] = (side["guesser"].choose_from_bank(bank[team], sims)
+                                                 if bank[team] else (None, None))
         turn = play_turn(view, side["spymaster"], side["guesser"], sims, history=history,
                          pending=remembered[team], pending_from=memory_of[team])
+        if banks:
+            have = {w for w, _ in bank[team]}
+            bank[team] = [e for e in bank[team] if not view.is_revealed(e[0])] + [
+                (w, turn.memory_of) for w in turn.banked if not view.is_revealed(w) and w not in have]
         remembered[team] = turn.remembered
         memory_of[team] = turn.memory_of
         result.turns.append(TwoTeamTurnResult(team=team, turn=turn))

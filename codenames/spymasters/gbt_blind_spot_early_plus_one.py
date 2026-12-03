@@ -136,6 +136,10 @@ class GbtBlindSpotEarlyPlusOneSpymaster(GbtBlindSpotPlusOneSpymaster):
         prev_i = next((i for i in range(len(history) - 1, -1, -1) if history[i].ours), None)
         if prev_i is None:
             return None
+        return self._turn_detail(board, history, prev_i, sims)
+
+    def _turn_detail(self, board, history: tuple[PastTurn, ...], prev_i: int, sims):
+        """_last_turn for the turn history[prev_i] (one of ours)."""
         prev = history[prev_i]
         guesses = [g for g in prev.guesses if g in board.words]
         if not guesses or board.role_of(guesses[-1]) not in (Role.NEUTRAL, Role.OPPONENT):

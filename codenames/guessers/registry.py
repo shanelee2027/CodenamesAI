@@ -135,7 +135,7 @@ def build_guesser(spec: str, pool_config: Path | dict = DEFAULT_POOL_CONFIG) -> 
                                         temperatures: per clue, each word is a blind spot
                                         with probability <rate>; picks and the +1 use only
                                         the words it sees (codenames/guessers/blind_spot.py)
-        clearplusone[:after=<s>|:order=clear|:order=rank]:<spec>
+        clearplusone[:bank][:after=<s>|:order=clear|:order=rank]:<spec>
                                         ClearPlusOneGuesser around an LLM ranking guesser:
                                         after a turn ends on a wrong word, takes the +1 on
                                         the highest-ranked word the clue clearly points at
@@ -144,7 +144,9 @@ def build_guesser(spec: str, pool_config: Path | dict = DEFAULT_POOL_CONFIG) -> 
                                         that turn's s-th pick, or with order=clear before
                                         the new clue's first pick it does not call clear,
                                         or with order=rank at a slot set by the +1 word's
-                                        rank for its own clue (codenames/guessers/clear_plus_one.py)
+                                        rank for its own clue (codenames/guessers/clear_plus_one.py);
+                                        `bank` keeps every such word across turns, one +1
+                                        a turn, placed by rank
         sim:<preset>[:seed=<n>][:frozen]
                                         ListenerSampleGuesser: a fitted listener as the
                                         guesser, no API calls (codenames/guessers/
@@ -201,7 +203,9 @@ def build_guesser(spec: str, pool_config: Path | dict = DEFAULT_POOL_CONFIG) -> 
     if provider == "clearplusone":
         from codenames.guessers.clear_plus_one import ClearPlusOneGuesser
 
-        after, order = None, None
+        after, order, bank = None, None, False
+        if rest.startswith("bank:"):
+            bank, rest = True, rest.removeprefix("bank:")
         if rest.startswith("after="):
             a, _, rest = rest.partition(":")
             after = int(a.partition("=")[2])
@@ -211,7 +215,7 @@ def build_guesser(spec: str, pool_config: Path | dict = DEFAULT_POOL_CONFIG) -> 
         inner = build_guesser(rest, pool_config)
         if not isinstance(inner, OpenAICompatGuesser):
             raise ValueError(f"{spec!r}: clearplusone wraps a plain OpenAI-compatible ranking guesser")
-        return ClearPlusOneGuesser(inner, DEFAULT_DB_PATH, plus_one_after=after, order=order)
+        return ClearPlusOneGuesser(inner, DEFAULT_DB_PATH, plus_one_after=after, order=order, bank=bank)
     if provider == "sim":
         from codenames.guessers.listener_sample import PRESETS, ListenerSampleGuesser
 

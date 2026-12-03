@@ -8569,3 +8569,16 @@ All against gbt_win_value with plain gpt-oss, the history side's guesser gpt-oss
 | gbt_win_value (no planning) | after the 2nd pick | 50.8 [49.3, 52.3] | 121 (74) |
 
 Thus the history-aware pairings sit 0.5-2 points above 50%, and no variant is measurably above another or above gbt_win_value. The +1 is taken in about one turn in thirteen, right about two times in three, so it adds about 0.2 own words a game; the guesser's +1 alone is worth about a point (the diagnostic) and the spymaster's planning about another. Resolving a one-point difference would need several thousand games per variant, beyond the night's budget.
+
+## Banked words (2026-12-03)
+
+User's request: try the bank suggested in the morning report, option B (a bank value solved from a turn model fitted to gpt-oss games, not policy iteration with a simulated guesser), with the spend cap raised to $1.00 of December usage for its match.
+
+**The guesser** keeps every word it would go back for (`clearplusone:bank:...`): after a miss, all the clue's clear words still unrevealed; the bank lasts across turns until the words are revealed; one +1 a turn, the word ranked best for its own clue, placed by that rank. Engine: codenames/game.py "The bank", TurnResult.banked, recorded in game_records as "banked".
+
+**D(a, b, mo, mw)** (scripts/data/build_bank_value.py, cache/bank_value.npz): a Markov chain over (a, b, own banked, wrong banked) with K(a, b) from the 12,601 turns gbt_win_value played with plain gpt-oss in the night's six +1 matches, one bank draw a turn at the measured slots (134 / 699 / 132 by rank) and wrong-word shares (195 neutral, 45 opponent, 14 assassin). Expected: with an empty bank the chain should match the GBT's V_round4. Found: within about 0.05 in nearly every cell; the exception is the opponent with one word left, which won on its turn 760 times in 762 (O 0.00 against 0.01-0.02). One sure own banked word at (5, 5) is worth +0.21, about the +0.17 of one more word found now; one sure wrong word costs 0.08.
+
+**gbt_banked_plus_one** (codenames/spymasters/gbt_banked_plus_one.py, docs/versions/gbt_banked_plus_one.md): gbt_clear_spot_plus_one's estimate of what is banked, extended to every unfinished past clue; the turn enumerated with each possible +1 at its slot, each ending valued with 1 - V(b, a) + D at the expected bank left, including this clue's clear words when it ends unfinished. Helpers refactored, behaviour unchanged: `_turn_detail` (any past turn, not only the last) and `clear_posterior` (the clear-set enumeration behind `clear_set_leftover`). 598 tests pass. Free timing check against gbt_win_value with simulated guessers (4 boards): about 2 min for 8 games, mean number 3.21 against 2.55.
+
+The match against gbt_win_value with plain gpt-oss is running: seeds 0-299, both seatings, label `banked-vs-gbtw-gptoss-test-p1`, watchdog at $1.00 (usage $0.71 at start).
+

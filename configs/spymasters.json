@@ -577,6 +577,24 @@
    "roles": [
     "exploration"
    ]
+  },
+  {
+   "_comment": "gbt_clear_spot_plus_one for a banking guesser (clearplusone:bank:...): the guesser keeps every word it would go back for, across turns, and takes one per turn as the +1, placed by rank. W adds, at each way the turn ends, D(a, b, mo, mw) from cache/bank_value.npz (scripts/data/build_bank_value.py): what a bank of mo own and mw wrong words is worth, solved from a turn model fitted to gbt_win_value's games with gpt-oss. The bank left after the turn includes the clue's own clear words when it ends unfinished. docs/versions/gbt_banked_plus_one.md.",
+   "name": "gbt_banked_plus_one",
+   "type": "gbt_banked_plus_one",
+   "params": {
+    "shortlist": 1000,
+    "sigma": 1.5,
+    "max_rarity": 10.0,
+    "value_path": "cache/policy_iteration/gbt/V_round4.npz",
+    "confidence": 0.5,
+    "blind_rate": 0.1,
+    "bank_value_path": "cache/bank_value.npz"
+   },
+   "trained": true,
+   "roles": [
+    "exploration"
+   ]
   }
  ]
 }

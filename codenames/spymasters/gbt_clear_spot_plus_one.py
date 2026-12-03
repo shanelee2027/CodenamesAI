@@ -41,40 +41,47 @@ from codenames.spymasters.gbt_blind_spot_ranked_plus_one import GbtBlindSpotRank
 CLEAR_A, CLEAR_B = 1.0745, -2.3061
 
 
+def clear_posterior(s: np.ndarray, picked: list[int], temperatures: tuple[float, ...], a: float = CLEAR_A,
+                    b: float = CLEAR_B, enumerate_top: int = 8) -> tuple[np.ndarray, list[set[int]]]:
+    """The posterior over which unpicked words the guesser calls clear,
+    given its picks: (weights summing to 1, the clear set of each). Only
+    the top `enumerate_top` unpicked words by `s` can be clear."""
+    picked_set = set(picked)
+    unpicked = [i for i in range(len(s)) if i not in picked_set]
+    cand = sorted(unpicked, key=lambda i: -s[i])[:enumerate_top]
+    c = 1.0 / (1.0 + np.exp(-(a * s + b)))
+    logw, sets = [], []
+    for bits in itertools.product((False, True), repeat=len(cand)):
+        clear = {i for i, on in zip(cand, bits) if on}
+        lw = float(sum(np.log(c[i]) if on else np.log1p(-c[i]) for i, on in zip(cand, bits)))
+        avail = np.array([i in clear or i in picked_set for i in range(len(s))])
+        for j, g in enumerate(picked):
+            tau = temperatures[min(j + 1, len(temperatures)) - 1]
+            z = np.where(avail, s / tau, -np.inf)
+            lw += z[g] - (z.max() + np.log(np.exp(z - z.max()).sum()))
+            avail[g] = False
+        logw.append(lw)
+        sets.append(clear)
+    w = np.exp(np.array(logw) - max(logw))
+    return w / w.sum(), sets
+
+
 def clear_set_leftover(s: np.ndarray, words: list[str], picked: list[int], temperatures: tuple[float, ...],
                        left: list[int], a: float = CLEAR_A, b: float = CLEAR_B,
                        enumerate_top: int = 8) -> dict[str, float]:
     """{word: P(the +1 takes it)}; the values sum to P(the guesser goes back).
     `s`: the old clue's scores over `words` (start of that turn); `picked`:
     the clue's picks in order; `left`: indices the +1 may take."""
-    picked_set = set(picked)
-    unpicked = [i for i in range(len(words)) if i not in picked_set]
-    cand = sorted(unpicked, key=lambda i: -s[i])[:enumerate_top]
-    c = 1.0 / (1.0 + np.exp(-(a * s + b)))
-    logw, draws = [], []
-    for bits in itertools.product((False, True), repeat=len(cand)):
-        clear = {i for i, on in zip(cand, bits) if on}
-        lw = float(sum(np.log(c[i]) if on else np.log1p(-c[i]) for i, on in zip(cand, bits)))
-        avail = np.array([i in clear or i in picked_set for i in range(len(words))])
-        for j, g in enumerate(picked):
-            tau = temperatures[min(j + 1, len(temperatures)) - 1]
-            z = np.where(avail, s / tau, -np.inf)
-            lw += z[g] - (z.max() + np.log(np.exp(z - z.max()).sum()))
-            avail[g] = False
-        see = [i for i in left if i in clear]
-        draw = None
-        if see:
-            z = s[see] - s[see].max()
-            p = np.exp(z) / np.exp(z).sum()
-            draw = {words[i]: float(q) for i, q in zip(see, p)}
-        logw.append(lw)
-        draws.append(draw)
-    w = np.exp(np.array(logw) - max(logw))
-    w /= w.sum()
+    w, sets = clear_posterior(s, picked, temperatures, a, b, enumerate_top)
     pi: dict[str, float] = {}
-    for wt, d in zip(w, draws):
-        for word, q in (d or {}).items():
-            pi[word] = pi.get(word, 0.0) + float(wt) * q
+    for wt, clear in zip(w, sets):
+        see = [i for i in left if i in clear]
+        if not see:
+            continue
+        z = s[see] - s[see].max()
+        p = np.exp(z) / np.exp(z).sum()
+        for i, q in zip(see, p):
+            pi[words[i]] = pi.get(words[i], 0.0) + float(wt) * float(q)
     return pi
 
 

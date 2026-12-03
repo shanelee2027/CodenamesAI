@@ -71,6 +71,7 @@ from codenames.spymasters.gbt_blind_spot_ordered_plus_one import GbtBlindSpotOrd
 from codenames.spymasters.gbt_blind_spot_plus_one import GbtBlindSpotPlusOneSpymaster
 from codenames.spymasters.gbt_blind_spot_ranked_plus_one import GbtBlindSpotRankedPlusOneSpymaster
 from codenames.spymasters.gbt_clear_spot_plus_one import GbtClearSpotPlusOneSpymaster
+from codenames.spymasters.gbt_banked_plus_one import GbtBankedPlusOneSpymaster
 from codenames.spymasters.gbt_confident_plus_one import GbtConfidentPlusOneSpymaster
 from codenames.spymasters.gbt_reply_lookahead import GbtReplyLookaheadSpymaster
 from codenames.spymasters.gbt_win_value import GbtWinValueSpymaster
@@ -116,6 +117,7 @@ SPYMASTER_CLASSES: dict[str, type[Spymaster]] = {
     "gbt_blind_spot_ordered_plus_one": GbtBlindSpotOrderedPlusOneSpymaster,
     "gbt_blind_spot_ranked_plus_one": GbtBlindSpotRankedPlusOneSpymaster,
     "gbt_clear_spot_plus_one": GbtClearSpotPlusOneSpymaster,
+    "gbt_banked_plus_one": GbtBankedPlusOneSpymaster,
     "leftover_plus_one_listener": LeftoverPlusOneListenerSpymaster,
     "profile_temperature_listener": ProfileTemperatureListenerSpymaster,
     "within_turn_listener": WithinTurnListenerSpymaster,

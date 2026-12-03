@@ -30,6 +30,14 @@ clue's ranking (`RANK_SLOTS`; the cached ranking of that turn, so no new
 call): it goes after every new pick that is right more often than a +1 of
 that rank (docs/versions/gbt_blind_spot_ranked_plus_one.md).
 
+With `bank = True` (order "rank") the guesser keeps every word it would go
+back for, across clues and turns, not only the top one of the last miss
+(codenames/game.py, "The bank"; docs/versions/gbt_banked_plus_one.md): after
+a miss, all the clue's clear words still unrevealed, in the clue's ranking;
+each turn the +1 is the banked word ranked highest for its own clue (ties:
+the most recent clue), placed by that rank. No new calls: the same
+relatedness answer and cached rankings.
+
 Only "guess" counts, not "stretch": the +1 is for a word the guesser is
 sure of. One relatedness call per turn that ends on a wrong word, cached in
 cache/llm_store.db under the inner guesser's identity.
@@ -59,7 +67,11 @@ def rank_slot(rank: int) -> int:
 
 class ClearPlusOneGuesser(Guesser):
     def __init__(self, inner: OpenAICompatGuesser, db_path: str | Path, version: str = PROMPT_VERSION,
-                 plus_one_after: int | None = None, order: str | None = None):
+                 plus_one_after: int | None = None, order: str | None = None, bank: bool = False):
+        if bank and order is None and plus_one_after is None:
+            order = "rank"
+        if bank and order != "rank":
+            raise ValueError("a banking guesser places its +1 by rank (order='rank')")
         if inner.allow_stop:
             raise ValueError("the inner guesser must be the plain ranking guesser (no STOP)")
         if order not in (None, "clear", "rank") or (order and plus_one_after is not None):
@@ -67,6 +79,7 @@ class ClearPlusOneGuesser(Guesser):
         self.inner, self.version = inner, version
         self.plus_one_after = plus_one_after
         self.order = order
+        self.banks = bool(bank)
         self.asker = RelatednessAsker(inner, RelatednessStore(Path(db_path)), version)
 
     @property
@@ -91,6 +104,29 @@ class ClearPlusOneGuesser(Guesser):
         ranking = self.inner.rank_candidates(clue, list(candidate_words), sims, number=number)
         return next((w for w in ranking if w in clear), None)
 
+    def bank_after_miss(self, clue: str, candidate_words: list[str], left: list[str],
+                        sims: SimilarityTensor, number: int) -> list[str]:
+        """Every word of the unfinished clue to bank: the "guess" words still
+        in `left`, in the turn's ranking."""
+        guess, _ = self.asker.ask(clue, list(candidate_words))
+        clear = set(guess) & set(left)
+        if not clear:
+            return []
+        ranking = self.inner.rank_candidates(clue, list(candidate_words), sims, number=number)
+        return [w for w in ranking if w in clear]
+
+    def old_rank(self, word: str, memory_of: tuple, sims: SimilarityTensor) -> int:
+        """`word`'s rank (1 = top) in the ranking of the clue it was banked for."""
+        old_clue, old_words, old_number = memory_of
+        ranking = self.inner.rank_candidates(old_clue, list(old_words), sims, number=old_number)
+        return ranking.index(word) + 1 if word in ranking else len(ranking) + 1
+
+    def choose_from_bank(self, bank: list[tuple[str, tuple]], sims: SimilarityTensor) -> tuple[str, tuple]:
+        """The banked (word, clue it is for) to take as this turn's +1: the
+        best rank for its own clue; on a tie the most recent clue."""
+        best = min(range(len(bank)), key=lambda i: (self.old_rank(bank[i][0], bank[i][1], sims), -i))
+        return bank[best]
+
     def plus_one_slot(self, clue: str, candidate_words: list[str], attempts: list[str],
                       sims: SimilarityTensor, number: int, pending: str | None = None,
                       pending_from: tuple | None = None) -> int | None:
@@ -111,4 +147,4 @@ class ClearPlusOneGuesser(Guesser):
 
     def __repr__(self) -> str:
         return (f"ClearPlusOneGuesser({self.inner!r}, plus_one_after={self.plus_one_after}, "
-                f"order={self.order!r})")
+                f"order={self.order!r}, bank={self.banks})")

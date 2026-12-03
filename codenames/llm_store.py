@@ -244,6 +244,7 @@ class GameRecordStore:
                     **({"slips": tt.turn.slips} if getattr(tt.turn, "slips", None) else {}),
                     **({"plus_one": tt.turn.plus_one} if getattr(tt.turn, "plus_one", None) else {}),
                     **({"remembered": tt.turn.remembered} if getattr(tt.turn, "remembered", None) else {}),
+                    **({"banked": list(tt.turn.banked)} if getattr(tt.turn, "banked", None) else {}),
                 }
                 for tt in result.turns
             ]

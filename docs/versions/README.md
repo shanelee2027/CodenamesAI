@@ -39,6 +39,9 @@ One doc per model, named for the model — see `CLAUDE.md`'s naming rule
   that are right more often than a +1 of that rank.
 - [`gbt_clear_spot_plus_one`](gbt_clear_spot_plus_one.md): the ranked
   placement, with the +1 predicted from gpt-oss's clear sets (no 0.5 gate).
+- [`gbt_banked_plus_one`](gbt_banked_plus_one.md): the guesser banks every
+  word it would go back for, one +1 a turn; W values the bank left after the
+  turn with D(a, b, mo, mw), solved from a gpt-oss turn model.
 - [`association_listener`](association_listener.md): the incumbent retrained
   with free-association counts, plus a pass priced on the absolute level they
   give.
