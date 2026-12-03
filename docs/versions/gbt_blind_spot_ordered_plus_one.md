@@ -48,6 +48,21 @@ shown to the LLM.
 
 ## Results
 
-To come: against `gbt_win_value` with plain gpt-oss, the same 300
-test-word boards as the two earlier +1 matches (end of turn 50.7%, after
-the second pick 51.8%).
+**Against gpt-oss** (2026-12-03, label `blindspot-ordered-vs-gbtw-gptoss-test-p1`,
+same 300 test-word boards and protocol as the other +1 matches, 34 minutes,
+about $0.02; scripts/tools/plus_one_match_report.py):
+
+| +1 placement | win % vs gbt_win_value | +1 taken | own / neutral / opp. / assassin |
+|---|---|---|---|
+| end of a clean turn (gbt_blind_spot_plus_one) | 50.7 [48.0, 53.3] | 110 | 74 / 29 / 4 / 3 |
+| after the 2nd pick (gbt_blind_spot_early_plus_one) | 51.8 [49.2, 54.7] | 163 | 111 / 40 / 9 / 3 |
+| before the first unclear pick (this model) | 50.8 [48.2, 53.5] | 177 | 123 / 43 / 7 / 4 |
+
+Here: boards won both seatings 37, lost both 32 (p = 0.63); the +1 came
+before the new clue's 1st pick 16 times, 2nd 69, 3rd 29, later 3, at the
+end 60. Paired by board: +0.2 points [-2.2, +2.7] against the end of turn,
+-1.0 [-2.8, +1.0] against the fixed slot.
+
+Thus the clear rule takes the +1 most often (177 times, own 69%), and the
+win rate does not move. All three placements are within a point of each
+other and of 50%.
