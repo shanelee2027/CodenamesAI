@@ -42,14 +42,16 @@ CLEAR_A, CLEAR_B = 1.0745, -2.3061
 
 
 def clear_posterior(s: np.ndarray, picked: list[int], temperatures: tuple[float, ...], a: float = CLEAR_A,
-                    b: float = CLEAR_B, enumerate_top: int = 8) -> tuple[np.ndarray, list[set[int]]]:
+                    b: float = CLEAR_B, enumerate_top: int = 8,
+                    prior: np.ndarray | None = None) -> tuple[np.ndarray, list[set[int]]]:
     """The posterior over which unpicked words the guesser calls clear,
     given its picks: (weights summing to 1, the clear set of each). Only
-    the top `enumerate_top` unpicked words by `s` can be clear."""
+    the top `enumerate_top` unpicked words by `s` can be clear. `prior`:
+    each word's prior chance of being clear, in place of sigmoid(a s + b)."""
     picked_set = set(picked)
     unpicked = [i for i in range(len(s)) if i not in picked_set]
     cand = sorted(unpicked, key=lambda i: -s[i])[:enumerate_top]
-    c = 1.0 / (1.0 + np.exp(-(a * s + b)))
+    c = 1.0 / (1.0 + np.exp(-(a * s + b))) if prior is None else np.clip(prior, 1e-6, 1 - 1e-6)
     logw, sets = [], []
     for bits in itertools.product((False, True), repeat=len(cand)):
         clear = {i for i, on in zip(cand, bits) if on}
@@ -68,11 +70,11 @@ def clear_posterior(s: np.ndarray, picked: list[int], temperatures: tuple[float,
 
 def clear_set_leftover(s: np.ndarray, words: list[str], picked: list[int], temperatures: tuple[float, ...],
                        left: list[int], a: float = CLEAR_A, b: float = CLEAR_B,
-                       enumerate_top: int = 8) -> dict[str, float]:
+                       enumerate_top: int = 8, prior: np.ndarray | None = None) -> dict[str, float]:
     """{word: P(the +1 takes it)}; the values sum to P(the guesser goes back).
     `s`: the old clue's scores over `words` (start of that turn); `picked`:
     the clue's picks in order; `left`: indices the +1 may take."""
-    w, sets = clear_posterior(s, picked, temperatures, a, b, enumerate_top)
+    w, sets = clear_posterior(s, picked, temperatures, a, b, enumerate_top, prior)
     pi: dict[str, float] = {}
     for wt, clear in zip(w, sets):
         see = [i for i in left if i in clear]

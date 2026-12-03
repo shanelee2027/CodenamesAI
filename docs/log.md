@@ -8602,3 +8602,18 @@ How: `scripts/data/probe_obvious_history.py`. 12 scenarios: our spymaster said e
 | rule + history summary, medium | 21 / 24 (88%) | 88% | 8% |
 
 Every pending word listed came as the +1, after both new targets. Expected the obvious positions to raise the unprompted rate above the arena's 3%. Found: zero in 96 tries without the rule, whether as a summary, a chat session or at medium effort. gpt-oss reads the number as the count of words to guess, and only goes back when told the extra guess is for that. With the rule it goes back in most obvious cases (58% low, 88% medium, against 32% medium in arena positions), so the arena positions' low rate is partly that their +1s are hard to see. The chat session is again worse than a summary (8% against 58%). The one scenario no arm picked up was "kitchen" (Knife, Oven; Pan a bystander; Fork pending).
+
+## A GBT for gpt-oss's clear sets (2026-12-03)
+
+User's question: would a GBT predict "gpt-oss calls this word clear" better than the logistic curve on the GBT score, sigmoid(1.0745 s - 2.3061), that gbt_clear_spot_plus_one uses? `scripts/tools/fit_clear_gbt.py`: all 48,280 stored graded-v2 answers (481,142 word rows, test words' labels left out), split by clue 70/15/15; features the listener's own vector (number 1) plus s, s minus the board's top, rank and board size; LightGBM with early stopping on the validation clues (356 trees). `clear_posterior` / `clear_set_leftover` take an optional per-word `prior` (default unchanged). No API calls, 5 min.
+
+| on the test clues (73,366 rows) | log-loss | AUC | accuracy |
+|---|---|---|---|
+| base rate (12.3% clear) | 0.375 | 0.50 | 87.6% |
+| logistic on s (in use) | 0.201 | 0.909 | 93.0% |
+| logistic refitted on train (a 1.081, b -2.303) | 0.201 | 0.909 | 93.0% |
+| GBT | **0.194** | **0.917** | **93.2%** |
+
+Used as the prior of the clear-set +1 prediction, on the 1,605 history-side misses of the first two +1 matches: mean log-likelihood of gpt-oss's choice -1.461 (logistic) against -1.442 (GBT).
+
+Expected a modest gain, since the score already carries most of the signal. Found: a small one. The GBT removes 4% of the logistic's log-loss on the labels and improves the +1 prediction by 0.02 nats per miss, against the 0.21 the clear-set model gained over the blind-spot model. Not swapped into gbt_clear_spot_plus_one: a planning effect of about a point cannot show a change this size in a match. The booster is in cache/clear_gbt.txt.
