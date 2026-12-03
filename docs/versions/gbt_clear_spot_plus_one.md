@@ -63,3 +63,20 @@ blind-spot prediction), +0.8 [-1.5, +3.2] against the no-planning
 diagnostic, +1.0 [-1.7, +3.7] against the first +1 model.
 
 Thus the better prediction of gpt-oss's +1 does not show in the win rate.
+
+**Against Sonnet** (2026-12-03, label `clearspot-full-vs-gbtw-sonnet-test-p1`,
+Section 5's protocol: both spymasters at full search, Sonnet 5.5 at medium
+guessing for both, seeds 0-99 of the test words, both seatings; 51 minutes,
+980 new Sonnet calls, ~$3.04 estimated). The +1 guesser wraps Sonnet: Sonnet
+ranks as in Section 5 and answers the relatedness question after a miss.
+Nothing in the spymaster is fitted on Sonnet; its clear curve and +1
+placement are gpt-oss's. **52.0% [47.0, 57.0]** against gbt_win_value; boards
+won both seatings 15, lost both 11 (p = 0.56); mean k 2.55 against 2.66;
+assassin 10.5% of its games against 8.0%. Of 273 turns ending on a miss,
+Sonnet named a pending word after 158; the +1 was taken 66 times (own 46,
+opponent 10, neutral 6, assassin 4). Per game that is 0.33 +1s and 0.23
+own words, against 0.26 and 0.16 with gpt-oss; own 70% against 64%.
+
+Thus with Sonnet the +1 is used a little more often and a little more
+accurately than with gpt-oss, but four of the 21 assassin games came from a
++1, and the win rate is within noise of 50%, as with gpt-oss.
