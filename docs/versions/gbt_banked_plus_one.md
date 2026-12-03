@@ -107,5 +107,39 @@ Thus the 10 / 5s / 0s clue now scores what its banked 5s are worth
 
 ## Results
 
-Match against gbt_win_value with plain gpt-oss, seeds 0-299, both
-seatings: pending (label `banked-vs-gbtw-gptoss-test-p1`).
+Match against gbt_win_value with plain gpt-oss (label
+`banked-vs-gbtw-gptoss-test-p1`, seeds 0-299, both seatings, 50 min, usage
+$0.71 -> $0.92): **46.0% [42.3, 49.7]**, boards won both ways 50 against 74
+lost both ways (sign test p = 0.04). Paired by board: -5.7 [-9.5, -1.7]
+points against gbt_clear_spot_plus_one, -4.8 [-8.5, -1.2] against the
+no-planning diagnostic. The first history-aware model measurably *worse*
+than the incumbent.
+
+| | gbt_banked_plus_one | gbt_clear_spot_plus_one |
+|---|---|---|
+| mean number | 3.16 | 2.54 |
+| numbers 4 or more | 38% of clues | 17% |
+| own words per clue | 1.93 | 1.91 |
+| own share of guesses | 75.7% | 81.3% |
+| first pick wrong | 6.5% | 3.8% |
+| turns ending on a miss | 1,111 of 2,032 | 807 of 2,098 |
+| games lost to the assassin | 12.8% | 10.0% |
+| +1 taken (own) | 246 (172) | 153 (98) |
+
+Thus the bank term bought bolder clues that found no more words and missed
+more often.
+
+**Why D overvalued the bank.** What happened to the 903 banked words:
+
+| banked word | taken as +1 | picked by a later clue | revealed by the opponent | never revealed |
+|---|---|---|---|---|
+| own (587) | 172 | 228 | 15 | 172 |
+| wrong (316) | 74 | 22 | 92 | 128 |
+
+The chain treats a banked own word as one more word on top of what later
+clues find. In play, 39% of them were found by a later clue anyway: the
+spymaster clues the same words again, so the bank and the next clue
+overlap. Only 29% were the extra word D counts on, and 29% were never
+reached before the game ended. D was built as if every banked own word
+were nearly a free word (+0.21 at (5, 5), more than finding one now), so
+any clue that might end unfinished on clear own words looked cheap.
