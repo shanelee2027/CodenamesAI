@@ -80,3 +80,18 @@ own words, against 0.26 and 0.16 with gpt-oss; own 70% against 64%.
 Thus with Sonnet the +1 is used a little more often and a little more
 accurately than with gpt-oss, but four of the 21 assassin games came from a
 +1, and the win rate is within noise of 50%, as with gpt-oss.
+
+**Against the Sonnet spymaster** (2026-12-03, label
+`clearspot-full-vs-sonnet-test-p1`): Section 5's match with this model in
+gbt_win_value's seat. Full search, Sonnet 5.5 (medium) guessing for both,
+the +1 guesser on our side, seeds 0-99 of the test words, both seatings; 27
+minutes, ~$2.06 estimated (pilot included; many of Sonnet's clues came from
+Section 5's cache). **63.5% [57.5, 69.5]**; boards won both seatings 36,
+lost both 9 (p = 7e-5). Mean k 2.39 against Sonnet's 2.34, own words per
+clue 1.94 against 1.81, assassin 8.0% against 9.0%. The +1 taken 66 times
+(own 45, neutral 10, opponent 8, assassin 3); Sonnet named a pending word
+after 142 of 253 misses. Paired by board with gbt_win_value's 60.5% on the
+same boards: **+3.0 points [-2.0, +8.0]**.
+
+Thus against the paper's opponent the +1 model gains about the 1-3 points
+the gpt-oss matches suggested, again not separable from zero at 100 boards.
