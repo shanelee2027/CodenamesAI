@@ -60,45 +60,37 @@ SECTIONS = {
     # key: (header, [paragraphs]); a paragraph is a str, a list of (text, bold) runs, or F(equation)
     "project": ("THE PROJECT", [
         "The goal of this project is to \u201csolve\u201d Codenames without an algorithm that is close to "
-        "cheating, such as a spymaster and guesser that share the same word model. That is, to create a "
-        "spymaster agent that performs well with any human as the guesser, even with no prior connection "
-        "or shared knowledge.",
-        "To do this, we have LLMs guess as a stand-in for humans, and we build spymasters that are "
-        "optimized for these LLMs but avoid overfitting to them, so that they generalize to human "
-        "guessers. We train against the smaller and cheaper gpt-oss-120b and evaluate with Claude "
-        "Sonnet 5.5.",
+        "cheating, such as a spymaster and guesser that share the same word model: a spymaster agent that "
+        "performs well with any human guesser, with no shared knowledge.",
+        "We have LLMs guess as a stand-in for humans, and optimize spymasters for them without overfitting, "
+        "so that they generalize to humans. We train against gpt-oss-120b and evaluate with Claude Sonnet 5.5.",
     ]),
     "idea1": ("IDEA 1: GAUSSIAN MODEL", [
-        "We can\u2019t assume that our guesser thinks about words and associations exactly the way we do. "
-        "However, we can assume that their associations are similar to ours, with some added noise. Thus, "
-        "for the similarity s(x) between the clue and a board word x, taken from a word embedding space "
-        "(we use ConceptNet Numberbatch), we model the guesser\u2019s similarity as",
+        "We can\u2019t assume our guesser associates words exactly as we do, but we can assume their "
+        "associations are similar, with some noise. So for the similarity s(x) between the clue and a board "
+        "word x (from ConceptNet Numberbatch), we model the guesser\u2019s similarity as",
         F("eq_noise"),
-        "Assuming that the guesser reveals words from the highest \u015d down, we get a probability "
-        "distribution over the outcomes of every candidate clue. We then choose the clue and number that "
-        "maximize the expected reward, where a turn\u2019s reward is the sum of R(x) over the words it "
-        "reveals:",
+        "If the guesser reveals words from the highest \u015d down, this gives a probability for every "
+        "outcome of a clue. We choose the clue and number with the highest expected reward, summed over the "
+        "words revealed:",
         F("eq_reward"),
     ]),
     "idea2": ("IDEA 2: GBT MODEL", [
-        "The Gaussian model is a big simplification of how humans and LLMs guess, so we can improve it "
-        "by learning from actual data. We record gpt-oss-120b\u2019s guessing behavior and train a "
-        "gradient-boosted tree (GBT) to predict it from 72 features, extracted from six different word "
-        "embeddings, human and gpt-oss free associations, and word properties.",
-        "A Plackett\u2013Luce model turns the GBT\u2019s output scores into probability distributions over "
-        "the guesser\u2019s picks, which predict the LLM\u2019s guesses much better than the Gaussian model: "
-        "on held-out words, a McFadden R\u00b2 of 0.35 against 0.25.",
+        "The Gaussian model is a big simplification of how humans and LLMs guess, so we learn from actual "
+        "data instead. We train a gradient-boosted tree (GBT) to predict gpt-oss-120b\u2019s guesses from 72 "
+        "features: six word embeddings, human and gpt-oss free associations, and word properties. A "
+        "Plackett\u2013Luce model turns its scores into pick probabilities. On held-out words its McFadden "
+        "R\u00b2 is 0.35, against 0.25 for the Gaussian.",
     ]),
     "idea3": ("IDEA 3: POLICY ITERATION", [
-        "The optimal reward function should adapt to the current situation. For example, if the opponent "
-        "has one word left, they will almost surely win on their next turn, so we should attempt to clue "
-        "all of our remaining words, even if, in a vacuum, the guesser is unlikely to correctly identify "
-        "them. In general, we should favor high-variance clues when behind and low-variance ones when ahead.",
-        "We replace our earlier reward function with the win probability,",
+        "The best reward depends on the situation. If the opponent has one word left, they will almost "
+        "surely win next turn, so we should try to clue all our remaining words, however unlikely the "
+        "guesser is to find them. In general, we should favor high-variance clues when behind and "
+        "low-variance ones when ahead. So we maximize the win probability instead,",
         F("eq_win"),
         "where the turn reveals n of our words and leaves the opponent b\u2032, and V(a, b) is our chance "
-        "of winning with a words left against b. To estimate V, we use policy iteration: self-play under "
-        "the current V, refit V, repeat.",
+        "of winning with a words left against b, estimated by policy iteration (self-play under the current "
+        "V, refit V, repeat).",
     ]),
     "next": ("NEXT STEPS", [
         [("History. ", True), ("A guesser who missed a word on an earlier clue can come back to it later "
@@ -125,18 +117,18 @@ CHART_TITLES = ["Win rate against Claude Sonnet 5.5", "Learned win probability V
 PICTURES = [
     ("example_board.png", "rIdPoster1", (0.44, 3.06, 2.30, 1.426), "An example Codenames board from the spymaster's view"),
     ("win_rates.png", "rIdPoster2", (6.64, 3.22, 2.78, 2.20), "Bar chart: win rate against Claude Sonnet 5.5 for idea 1, the Gaussian model (34.0%), idea 2, the GBT model (49.0%) and idea 3, policy iteration (60.5%), with 95% intervals"),
-    ("value_heatmap.png", "rIdPoster3", (3.49, 5.52, 2.78, 1.48), "Heatmap of the learned win probability V4(a, b)"),
+    ("value_heatmap.png", "rIdPoster3", (3.49, 5.32, 2.78, 1.48), "Heatmap of the learned win probability V4(a, b)"),
 ]
 CAPTION_BOX = (0.15, 4.52, 2.96, 0.30)          # under the board
 HEATMAP_CAPTION = ("Our chance of winning with a words left against b when it is our turn, after 4 rounds "
                    "of self-play.")
-HEATMAP_CAPTION_BOX = (3.42, 7.03, 2.96, 0.30)
+HEATMAP_CAPTION_BOX = (3.42, 6.83, 2.96, 0.30)
 MIDDLE_TOP_BODY_HEIGHT = 1.40     # inches; was 1.77, Idea 3 sits below it
 
 # Where things move (inches): top-level groups by (name, occurrence) -> new top-left,
 # and the findings box (navy rectangle and its text) -> (x, y, w, h).
-MOVE_GROUPS = {("Google Shape;132;p25", 1): (3.41, 3.08),     # Idea 3, under Idea 2
-               ("Google Shape;142;p25", 1): (3.49, 5.30),     # heatmap title, under Idea 3
+MOVE_GROUPS = {("Google Shape;132;p25", 1): (3.41, 2.88),     # Idea 3, under Idea 2
+               ("Google Shape;142;p25", 1): (3.49, 5.10),     # heatmap title, under Idea 3
                ("Google Shape;142;p25", 0): (6.64, 2.96),     # win-rate title, under the findings box
                ("Google Shape;153;p25", 0): (6.54, 5.50),
                ("Google Shape;132;p25", 2): (0.12, 4.84)}     # Idea 1, under the board     # Next steps, under the chart
