@@ -16,10 +16,18 @@ the win-rate chart, next steps. The reader is assumed to know Codenames.
 Content is from the thesis (Codenames Spymaster Agents for Human Guessers).
 
     python poster/build_poster.py
+
+If LibreOffice and poppler are installed (soffice, pdftoppm), the build also
+renders poster/poster.png for a quick look. LibreOffice keeps its profile in
+cache/libreoffice_profile, inside the project. Fonts it lacks (Encode Sans
+Condensed) are substituted, so the headers are a little off in the preview.
 """
 
 from __future__ import annotations
 
+import shutil
+import subprocess
+import tempfile
 import zipfile
 from pathlib import Path
 from xml.dom import minidom
@@ -106,11 +114,11 @@ CHART_TITLES = ["Win rate against Claude Sonnet 5.5", "Learned win probability V
 
 # Pictures: (file, rId, (x, y, w, h) in inches, alt text). Sizes match make_figures.SIZES.
 PICTURES = [
-    ("example_board.png", "rIdPoster1", (0.34, 3.10, 2.50, 1.55), "An example Codenames board from the spymaster's view"),
+    ("example_board.png", "rIdPoster1", (0.34, 2.92, 2.50, 1.55), "An example Codenames board from the spymaster's view"),
     ("win_rates.png", "rIdPoster2", (6.64, 3.22, 2.78, 2.20), "Bar chart: win rate against Claude Sonnet 5.5 for idea 1, the Gaussian model (34.0%), idea 2, the GBT model (49.0%) and idea 3, policy iteration (60.5%), with 95% intervals"),
     ("value_heatmap.png", "rIdPoster3", (3.49, 5.29, 2.78, 1.48), "Heatmap of the learned win probability V4(a, b)"),
 ]
-CAPTION_BOX = (0.15, 4.70, 2.96, 0.55)          # under the board
+CAPTION_BOX = (0.15, 4.52, 2.96, 0.55)          # under the board
 HEATMAP_CAPTION = ("The chance that the team to move wins with a words left against b, after 4 rounds of "
                    "self-play. W uses it to value the board a turn leaves.")
 HEATMAP_CAPTION_BOX = (3.42, 6.80, 2.96, 0.40)
@@ -121,7 +129,8 @@ MIDDLE_TOP_BODY_HEIGHT = 1.40     # inches; was 1.77, Idea 3 sits below it
 MOVE_GROUPS = {("Google Shape;132;p25", 1): (3.41, 3.20),     # Idea 3, under Idea 2
                ("Google Shape;142;p25", 1): (3.49, 5.07),     # heatmap title, under Idea 3
                ("Google Shape;142;p25", 0): (6.64, 2.96),     # win-rate title, under the findings box
-               ("Google Shape;153;p25", 0): (6.54, 5.50)}     # Next steps, under the chart
+               ("Google Shape;153;p25", 0): (6.54, 5.50),
+               ("Google Shape;132;p25", 2): (0.12, 5.12)}     # Idea 1, under the board     # Next steps, under the chart
 # Body text boxes shortened so they end above the figure below them (inches).
 BODY_HEIGHTS = {("Google Shape;132;p25", 0, "Google Shape;136;p25"): 1.30,    # The project, above the board
                 ("Google Shape;132;p25", 1, "Google Shape;136;p25"): 1.50}    # Idea 3, above V
@@ -327,5 +336,20 @@ def build() -> None:
     print("wrote", OUT)
 
 
+def render() -> None:
+    """poster/poster.png from the .pptx, through LibreOffice (PDF) and pdftoppm."""
+    if not (shutil.which("soffice") and shutil.which("pdftoppm")):
+        print("no soffice/pdftoppm: skipping the PNG preview")
+        return
+    profile = (ROOT.parent / "cache" / "libreoffice_profile").resolve()
+    with tempfile.TemporaryDirectory() as tmp:
+        subprocess.run(["soffice", f"-env:UserInstallation=file://{profile}", "--headless",
+                        "--convert-to", "pdf", "--outdir", tmp, str(OUT)], check=True, capture_output=True)
+        subprocess.run(["pdftoppm", "-png", "-r", "200", "-singlefile", str(Path(tmp) / "poster.pdf"),
+                        str(ROOT / "poster")], check=True)
+    print("wrote", ROOT / "poster.png")
+
+
 if __name__ == "__main__":
     build()
+    render()
