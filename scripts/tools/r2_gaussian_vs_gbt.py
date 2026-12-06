@@ -2,6 +2,7 @@
 on the same held-out positions, for the poster. No API calls.
 
     python scripts/tools/r2_gaussian_vs_gbt.py
+    python scripts/tools/r2_gaussian_vs_gbt.py --set test     # the numbered rankings (first k picks)
 
 **Positions.** The `plain test` set of train_fresh_split_listener.py: boards
 of the 250 test words, a clue without its number, gpt-oss-120b's ranking; the
@@ -38,6 +39,8 @@ SIGMAS = (1.5, 2.0)
 
 
 def main() -> None:
+    import argparse
+
     import lightgbm as lgb
 
     import train_fresh_split_listener as F
@@ -46,14 +49,19 @@ def main() -> None:
     from codenames.spymasters.fresh_split_listener import MODEL, PICK_TEMPERATURES
     from codenames.spymasters.registry import load_spymasters
 
-    positions = F.load_sets(("test",), "plain")["test"]
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--set", choices=("plain test", "test"), default="plain test",
+                    help="plain: the clue alone, n picks; test: the clue with its number, k picks")
+    args = ap.parse_args()
+    prompt = "plain" if args.set == "plain test" else "numbered"
+    positions = F.load_sets(("test",), prompt)["test"]
     sims = SimilarityTensor.load()
     gauss = load_spymasters()["expected_words"].build()
     booster = lgb.Booster(model_file=str(ROOT / "cache" / MODEL))
     cols = booster_columns(booster)
 
     ll = {"GBT": []} | {f"Gaussian sigma {s:g}": [] for s in SIGMAS}
-    null, board = [], []
+    null, board, pick = [], [], []
     skipped = 0
     for p in positions:
         if p["clue"].lower() not in sims.clue_index:
@@ -74,6 +82,7 @@ def main() -> None:
                 ll[f"Gaussian sigma {sg:g}"].append(np.log(max(q[t] / q.sum(), 1e-12)))
             null.append(-np.log(len(keep)))
             board.append(p["seed"])
+            pick.append(j + 1)
             taken.append(p["targets"][j])
 
     null = np.array(null)
@@ -88,6 +97,11 @@ def main() -> None:
         boot = 1 - (counts @ np.bincount(bid, v, minlength=nb)) / tot_null
         lo, hi = np.percentile(boot, [2.5, 97.5])
         print(f"  {name:18s} R² {1 - v.sum() / null.sum():.3f} [{lo:.3f}, {hi:.3f}]")
+    pick = np.array(pick)
+    for lab, m in (("pick 1", pick == 1), ("picks 2-4", (pick >= 2) & (pick <= 4)), ("picks 5+", pick >= 5)):
+        if m.any():
+            print(f"  {lab:9s} ({m.sum()} picks): " + "  ".join(
+                f"{name} {1 - np.array(v)[m].sum() / null[m].sum():.3f}" for name, v in ll.items()))
     g = np.array(ll["GBT"])
     for sg in SIGMAS:
         v = np.array(ll[f"Gaussian sigma {sg:g}"])
