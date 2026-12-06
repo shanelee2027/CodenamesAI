@@ -109,8 +109,7 @@ FINDING_NUMBER = "60.5%"
 FINDING_TEXT = ("Idea 3\u2019s win rate against Claude Sonnet 5.5 as the opposing spymaster, "
                 "with Sonnet guessing for both teams")
 
-CAPTION = ("An example board from the red spymaster\u2019s view. OCEAN 3 aims at WHALE, WAVE and SHIP, "
-           "but blue BEACH is close too.")
+CAPTION = "An example board from the red spymaster\u2019s view."
 
 CHART_TITLES = ["Win rate against Claude Sonnet 5.5", "Learned win probability V\u2084(a, b)"]
 
