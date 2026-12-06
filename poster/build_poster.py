@@ -87,16 +87,18 @@ SECTIONS = {
         "embeddings, human and gpt-oss free associations, and word properties.",
         "A Plackett\u2013Luce model turns the GBT\u2019s output scores into probability distributions over "
         "the guesser\u2019s picks, which predict the LLM\u2019s guesses much better than the Gaussian model: "
-        "on held-out words, a McFadden R\u00b2 of 0.20 against 0.11.",
+        "on held-out words, a McFadden R\u00b2 of 0.35 against 0.25.",
     ]),
     "idea3": ("IDEA 3: POLICY ITERATION", [
-        "More words per turn is not the same as more wins. If the opponent has one word left, they will "
-        "almost surely win on their next turn, so however hard our words are to connect, our best chance "
-        "is to go for all of them now. In general, we should favor high-variance clues when behind and "
-        "low-variance ones when ahead. So we score a clue by its win probability,",
+        "The optimal reward function should adapt to the current situation. For example, if the opponent "
+        "has one word left, they will almost surely win on their next turn, so we should attempt to clue "
+        "all of our remaining words, even if, in a vacuum, the guesser is unlikely to correctly identify "
+        "them. In general, we should favor high-variance clues when behind and low-variance ones when ahead.",
+        "We replace our earlier reward function with the win probability,",
         F("eq_win"),
-        "where V(a, b) is our chance of winning with a words left against b, estimated by policy "
-        "iteration: self-play under the current V, refit V, repeat.",
+        "where the turn reveals n of our words and leaves the opponent b\u2032, and V(a, b) is our chance "
+        "of winning with a words left against b. To estimate V, we use policy iteration: self-play under "
+        "the current V, refit V, repeat.",
     ]),
     "next": ("NEXT STEPS", [
         [("History. ", True), ("A guesser who missed a word on an earlier clue can come back to it later "
@@ -123,24 +125,24 @@ CHART_TITLES = ["Win rate against Claude Sonnet 5.5", "Learned win probability V
 PICTURES = [
     ("example_board.png", "rIdPoster1", (0.44, 3.06, 2.30, 1.426), "An example Codenames board from the spymaster's view"),
     ("win_rates.png", "rIdPoster2", (6.64, 3.22, 2.78, 2.20), "Bar chart: win rate against Claude Sonnet 5.5 for idea 1, the Gaussian model (34.0%), idea 2, the GBT model (49.0%) and idea 3, policy iteration (60.5%), with 95% intervals"),
-    ("value_heatmap.png", "rIdPoster3", (3.49, 5.29, 2.78, 1.48), "Heatmap of the learned win probability V4(a, b)"),
+    ("value_heatmap.png", "rIdPoster3", (3.49, 5.52, 2.78, 1.48), "Heatmap of the learned win probability V4(a, b)"),
 ]
 CAPTION_BOX = (0.15, 4.52, 2.96, 0.30)          # under the board
-HEATMAP_CAPTION = ("The chance that the team to move wins with a words left against b, after 4 rounds of "
-                   "self-play. W uses it to value the board a turn leaves.")
-HEATMAP_CAPTION_BOX = (3.42, 6.80, 2.96, 0.40)
+HEATMAP_CAPTION = ("Our chance of winning with a words left against b when it is our turn, after 4 rounds "
+                   "of self-play.")
+HEATMAP_CAPTION_BOX = (3.42, 7.03, 2.96, 0.30)
 MIDDLE_TOP_BODY_HEIGHT = 1.40     # inches; was 1.77, Idea 3 sits below it
 
 # Where things move (inches): top-level groups by (name, occurrence) -> new top-left,
 # and the findings box (navy rectangle and its text) -> (x, y, w, h).
-MOVE_GROUPS = {("Google Shape;132;p25", 1): (3.41, 3.20),     # Idea 3, under Idea 2
-               ("Google Shape;142;p25", 1): (3.49, 5.07),     # heatmap title, under Idea 3
+MOVE_GROUPS = {("Google Shape;132;p25", 1): (3.41, 3.08),     # Idea 3, under Idea 2
+               ("Google Shape;142;p25", 1): (3.49, 5.30),     # heatmap title, under Idea 3
                ("Google Shape;142;p25", 0): (6.64, 2.96),     # win-rate title, under the findings box
                ("Google Shape;153;p25", 0): (6.54, 5.50),
                ("Google Shape;132;p25", 2): (0.12, 4.84)}     # Idea 1, under the board     # Next steps, under the chart
 # Body text boxes shortened so they end above the figure below them (inches).
 BODY_HEIGHTS = {("Google Shape;132;p25", 0, "Google Shape;136;p25"): 1.45,    # The project, above the board
-                ("Google Shape;132;p25", 1, "Google Shape;136;p25"): 1.50}    # Idea 3, above V
+                ("Google Shape;132;p25", 1, "Google Shape;136;p25"): 1.85}    # Idea 3, above V
 FINDINGS_RECT = (6.62, 1.47, 2.85, 1.40)       # larger than the template's, to draw the eye
 FINDINGS_TEXT = (6.72, 1.50, 2.66, 1.34)
 
