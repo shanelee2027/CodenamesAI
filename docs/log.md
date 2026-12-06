@@ -8657,3 +8657,17 @@ User's request: assume the reader knows Codenames; keep the board picture. New o
 ## 2026-12-06 — Poster: Next Steps in the user's wording
 
 Replaced both Next Steps paragraphs with the user's text, lightly edited ("selects" to "picks", "future turns" to "a later turn", "this scenario" to "that case", the opponent's blocked clue phrased as "a word that interferes with it"). Fits in the bottom-right column with room to spare.
+
+## 2026-12-06 — Poster: layout finishing touches (no text changes)
+
+Measured the rendered positions (pdftotext -bbox) instead of eyeballing:
+Idea 3 sat 0.04 in right of Idea 2, Idea 1 slightly off The Project, the
+right margin was 0.5 in against 0.13 in on the left, and the right column
+ended 0.3 in above the others.
+
+- Section groups put on three x positions (0.107, 3.454, 6.81), so equal gutters, and the
+  right column's edge under the Yale shield.
+- Findings box and win-rate chart widened to the new column (chart 2.95 x 2.35, redrawn at
+  that size); Next Steps moved down to end level with the other columns.
+- Board enlarged to 2.50 x 1.55 (its drawn size) and centred on the column; caption and
+  Idea 1 moved down 0.12 in, which also levels the left column's bottom with the middle.

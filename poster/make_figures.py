@@ -185,7 +185,7 @@ def equations() -> None:
 
 
 # Sizes on the slide (inches); build_poster.py uses the same numbers.
-SIZES = {"example_board": (2.50, 1.55), "win_rates": (2.78, 2.20), "value_heatmap": (2.95, 1.72)}
+SIZES = {"example_board": (2.50, 1.55), "win_rates": (2.95, 2.35), "value_heatmap": (2.95, 1.72)}
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)

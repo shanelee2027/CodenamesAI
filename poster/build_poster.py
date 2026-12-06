@@ -115,27 +115,30 @@ CHART_TITLES = ["Win rate against Claude Sonnet 5.5", "Learned win probability V
 
 # Pictures: (file, rId, (x, y, w, h) in inches, alt text). Sizes match make_figures.SIZES.
 PICTURES = [
-    ("example_board.png", "rIdPoster1", (0.44, 3.06, 2.30, 1.426), "An example Codenames board from the spymaster's view"),
-    ("win_rates.png", "rIdPoster2", (6.64, 3.22, 2.78, 2.20), "Bar chart: win rate against Claude Sonnet 5.5 for idea 1, the Gaussian model (34.0%), idea 2, the GBT model (49.0%) and idea 3, policy iteration (60.5%), with 95% intervals"),
-    ("value_heatmap.png", "rIdPoster3", (3.42, 5.30, 2.95, 1.72), "Heatmap of the learned win probability V(a, b)"),
+    ("example_board.png", "rIdPoster1", (0.37, 3.06, 2.50, 1.55), "An example Codenames board from the spymaster's view"),
+    ("win_rates.png", "rIdPoster2", (6.87, 3.22, 2.95, 2.35), "Bar chart: win rate against Claude Sonnet 5.5 for idea 1, the Gaussian model (34.0%), idea 2, the GBT model (49.0%) and idea 3, policy iteration (60.5%), with 95% intervals"),
+    ("value_heatmap.png", "rIdPoster3", (3.50, 5.30, 2.95, 1.72), "Heatmap of the learned win probability V(a, b)"),
 ]
-CAPTION_BOX = (0.15, 4.52, 2.96, 0.30)          # under the board
+CAPTION_BOX = (0.15, 4.64, 2.96, 0.30)          # under the board
 HEATMAP_CAPTION = "Our chance to win on our turn, with a words left against b."
-HEATMAP_CAPTION_BOX = (3.42, 7.05, 2.96, 0.20)
+HEATMAP_CAPTION_BOX = (3.50, 7.05, 2.96, 0.20)
 MIDDLE_TOP_BODY_HEIGHT = 1.40     # inches; was 1.77, Idea 3 sits below it
 
 # Where things move (inches): top-level groups by (name, occurrence) -> new top-left,
 # and the findings box (navy rectangle and its text) -> (x, y, w, h).
-MOVE_GROUPS = {("Google Shape;132;p25", 1): (3.41, 2.88),     # Idea 3, under Idea 2
-               ("Google Shape;142;p25", 1): (3.49, 5.10),     # heatmap title, under Idea 3
-               ("Google Shape;142;p25", 0): (6.64, 2.96),     # win-rate title, under the findings box
-               ("Google Shape;153;p25", 0): (6.54, 5.50),
-               ("Google Shape;132;p25", 2): (0.12, 4.84)}     # Idea 1, under the board     # Next steps, under the chart
+# Columns: each section group is 3.00 wide, at x = 0.107 (left), 3.454 (middle), 6.81
+# (right), so the gutters match and the right column ends under the Yale shield.
+MOVE_GROUPS = {("Google Shape;158;p25", 0): (3.454, 1.436),   # Idea 2, top of the middle column
+               ("Google Shape;132;p25", 1): (3.454, 2.88),    # Idea 3, under Idea 2
+               ("Google Shape;142;p25", 1): (3.57, 5.10),     # heatmap title, under Idea 3
+               ("Google Shape;142;p25", 0): (6.94, 2.96),     # win-rate title, under the findings box
+               ("Google Shape;153;p25", 0): (6.81, 5.68),     # Next steps, under the chart
+               ("Google Shape;132;p25", 2): (0.107, 4.96)}    # Idea 1, under the board
 # Body text boxes shortened so they end above the figure below them (inches).
 BODY_HEIGHTS = {("Google Shape;132;p25", 0, "Google Shape;136;p25"): 1.45,    # The project, above the board
                 ("Google Shape;132;p25", 1, "Google Shape;136;p25"): 1.85}    # Idea 3, above V
-FINDINGS_RECT = (6.62, 1.47, 2.85, 1.40)       # larger than the template's, to draw the eye
-FINDINGS_TEXT = (6.72, 1.50, 2.66, 1.34)
+FINDINGS_RECT = (6.85, 1.47, 2.97, 1.40)       # larger than the template's, to draw the eye
+FINDINGS_TEXT = (6.95, 1.50, 2.77, 1.34)
 
 # -- XML helpers ----------------------------------------------------------------
 
