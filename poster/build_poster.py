@@ -56,12 +56,14 @@ def F(text: str) -> tuple:
 SECTIONS = {
     # key: (header, [paragraphs]); a paragraph is a str, a list of (text, bold) runs, or F(formula)
     "project": ("THE PROJECT", [
-        "The goal is to \u201csolve\u201d Codenames from the spymaster\u2019s side: to build a spymaster "
-        "agent whose clues work best with human guessers.",
-        "Comparing ideas for such a spymaster takes far more games than we could play with people, so "
-        "we let LLMs guess as a stand-in for humans and compare spymasters by win rate. We train against "
-        "gpt-oss-120b and test with Claude Sonnet 5.5, so no spymaster is tested with the guesser it was "
-        "tuned to.",
+        "The goal of this project is to \u201csolve\u201d Codenames without an algorithm that is close to "
+        "cheating, such as a spymaster and guesser that share the same word model. That is, to create a "
+        "spymaster agent that performs well with any human as the guesser, even with no prior connection "
+        "or shared knowledge.",
+        "To do this, we have LLMs guess as a stand-in for humans, and we build spymasters that are "
+        "optimized for these LLMs but avoid overfitting to them, so that they generalize to human "
+        "guessers. We train against the smaller and cheaper gpt-oss-120b and evaluate with Claude "
+        "Sonnet 5.5.",
     ]),
     "idea1": ("IDEA 1: GAUSSIAN MODEL", [
         "We can assume the guesser\u2019s sense of which words go together is roughly like ours, but "
@@ -114,11 +116,11 @@ CHART_TITLES = ["Win rate against Claude Sonnet 5.5", "Learned win probability V
 
 # Pictures: (file, rId, (x, y, w, h) in inches, alt text). Sizes match make_figures.SIZES.
 PICTURES = [
-    ("example_board.png", "rIdPoster1", (0.34, 2.92, 2.50, 1.55), "An example Codenames board from the spymaster's view"),
+    ("example_board.png", "rIdPoster1", (0.34, 3.08, 2.50, 1.55), "An example Codenames board from the spymaster's view"),
     ("win_rates.png", "rIdPoster2", (6.64, 3.22, 2.78, 2.20), "Bar chart: win rate against Claude Sonnet 5.5 for idea 1, the Gaussian model (34.0%), idea 2, the GBT model (49.0%) and idea 3, policy iteration (60.5%), with 95% intervals"),
     ("value_heatmap.png", "rIdPoster3", (3.49, 5.29, 2.78, 1.48), "Heatmap of the learned win probability V4(a, b)"),
 ]
-CAPTION_BOX = (0.15, 4.52, 2.96, 0.55)          # under the board
+CAPTION_BOX = (0.15, 4.68, 2.96, 0.55)          # under the board
 HEATMAP_CAPTION = ("The chance that the team to move wins with a words left against b, after 4 rounds of "
                    "self-play. W uses it to value the board a turn leaves.")
 HEATMAP_CAPTION_BOX = (3.42, 6.80, 2.96, 0.40)
@@ -130,9 +132,9 @@ MOVE_GROUPS = {("Google Shape;132;p25", 1): (3.41, 3.20),     # Idea 3, under Id
                ("Google Shape;142;p25", 1): (3.49, 5.07),     # heatmap title, under Idea 3
                ("Google Shape;142;p25", 0): (6.64, 2.96),     # win-rate title, under the findings box
                ("Google Shape;153;p25", 0): (6.54, 5.50),
-               ("Google Shape;132;p25", 2): (0.12, 5.12)}     # Idea 1, under the board     # Next steps, under the chart
+               ("Google Shape;132;p25", 2): (0.12, 5.24)}     # Idea 1, under the board     # Next steps, under the chart
 # Body text boxes shortened so they end above the figure below them (inches).
-BODY_HEIGHTS = {("Google Shape;132;p25", 0, "Google Shape;136;p25"): 1.30,    # The project, above the board
+BODY_HEIGHTS = {("Google Shape;132;p25", 0, "Google Shape;136;p25"): 1.45,    # The project, above the board
                 ("Google Shape;132;p25", 1, "Google Shape;136;p25"): 1.50}    # Idea 3, above V
 FINDINGS_RECT = (6.62, 1.47, 2.85, 1.40)       # larger than the template's, to draw the eye
 FINDINGS_TEXT = (6.72, 1.50, 2.66, 1.34)
