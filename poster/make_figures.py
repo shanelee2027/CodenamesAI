@@ -24,6 +24,7 @@ from pathlib import Path
 import matplotlib
 
 matplotlib.use("Agg")
+import matplotlib.patheffects as pe  # noqa: E402
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
@@ -81,8 +82,11 @@ def win_rates(w: float, h: float) -> None:
     fig.subplots_adjust(left=0.13, right=0.98, top=1 - 0.06 / h, bottom=0.30 / h)
     x = np.arange(3)
     ax.bar(x, rate, width=0.55, color=["#8A9BC0", "#4A6194", NAVY], zorder=2)
-    ax.errorbar(x, rate, yerr=[rate - lo, hi - rate], fmt="none", ecolor=INK, elinewidth=0.6, capsize=2,
-                capthick=0.6, zorder=3)
+    eb = ax.errorbar(x, rate, yerr=[rate - lo, hi - rate], fmt="none", ecolor=INK, elinewidth=0.6, capsize=2,
+                     capthick=0.6, zorder=3)
+    # A white halo keeps the interval visible where it crosses a dark bar.
+    for artist in [*eb.lines[1], *eb.lines[2]]:
+        artist.set_path_effects([pe.Stroke(linewidth=1.8, foreground="white"), pe.Normal()])
     ax.axhline(50, color="#888888", lw=0.5, ls=(0, (3, 2)), zorder=1)
     ax.text(-0.42, 51, "50%", ha="left", va="bottom", fontsize=4.8, color="#666666")
     for xi, r, h_ in zip(x, rate, hi):
