@@ -7,6 +7,9 @@
   (thesis Sections 3.5, 4.6 and 5.3), with the 95% intervals reported there.
 - value_heatmap.png: V_4(a, b) from cache/policy_iteration/gbt/V_round4.npz,
   the paper's Table 3, in the paper's green/red.
+- eq_*.png: the displayed equations, typeset by matplotlib's mathtext in
+  Computer Modern (LaTeX's font; no LaTeX install needed) at 8 pt, cropped
+  tight. build_poster.py leaves a gap for each in its section's text.
 
 Each figure is drawn at its size on the 10 x 7.5 in slide, so its text sizes
 match the slide's (body text is 7 pt there).
@@ -24,7 +27,10 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from matplotlib.colors import LinearSegmentedColormap  # noqa: E402
-from matplotlib.patches import FancyBboxPatch  # noqa: E402
+from matplotlib.font_manager import FontProperties  # noqa: E402
+from matplotlib.patches import FancyBboxPatch, PathPatch  # noqa: E402
+from matplotlib.textpath import TextPath  # noqa: E402
+from matplotlib.transforms import Affine2D  # noqa: E402
 
 ROOT = Path(__file__).resolve().parents[1]
 OUT = ROOT / "poster" / "figures"
@@ -116,6 +122,64 @@ def value_heatmap(w: float, h: float) -> None:
     plt.close(fig)
 
 
+# -- equations --------------------------------------------------------------------
+
+EQ_PT = 8.0          # equation text size (body text is 7 pt)
+EQUATIONS = {
+    "eq_noise": r"$\hat{s}(x) = s(x) + \varepsilon(x), \qquad \varepsilon(x) \sim \mathcal{N}(0, \sigma^2)$",
+    "eq_win": r"$W(c, k) = \sum_{\mathrm{outcomes}} P(\mathrm{outcome})\,\left(1 - V(b', a - n)\right)$",
+}
+REWARD_ROWS = [("1", "if $x$ is ours"), ("-0.2", "if $x$ is neutral"), ("-1", "if $x$ is the opponent's"),
+               ("-10", "if $x$ is the assassin")]
+
+
+def _save_tight(fig, name: str) -> None:
+    fig.savefig(OUT / f"{name}.png", dpi=DPI, transparent=True, bbox_inches="tight", pad_inches=0.01)
+    plt.close(fig)
+
+
+def equation(name: str, tex: str) -> None:
+    fig = plt.figure(figsize=(4, 0.5))
+    fig.text(0, 0.5, tex, fontsize=EQ_PT, va="center", math_fontfamily="cm")
+    _save_tight(fig, name)
+
+
+def reward_cases() -> None:
+    """R(x) as a LaTeX cases block: mathtext has no cases environment, so the
+    brace is a Computer Modern brace glyph stretched to the rows' height."""
+    rc = {"mathtext.fontset": "cm", "font.family": "serif", "font.serif": ["cmr10"],
+          "axes.formatter.use_mathtext": True}
+    with plt.rc_context(rc):
+        fig = plt.figure(figsize=(1.98, 0.54))
+        ax = fig.add_axes([0, 0, 1, 1])
+        ax.set_xlim(0, 1.98)
+        ax.set_ylim(0, 0.54)
+        ax.axis("off")
+        pt = 1 / 72                                 # inches per point
+        row = 1.12 * EQ_PT * pt
+        top = 0.27 + 1.5 * row
+        ax.text(0.0, 0.27, r"$R(x) =$", fontsize=EQ_PT, va="center", ha="left", math_fontfamily="cm")
+        # brace: a "{" path, scaled to span the four rows
+        tp = TextPath((0, 0), r"$\{$", size=EQ_PT * pt, prop=FontProperties(math_fontfamily="cm"))
+        ext = tp.get_extents()
+        h = 4 * row
+        sy = h / ext.height
+        tr = Affine2D().translate(-ext.x0, -ext.y0).scale(min(sy, 1.6), sy).translate(0.39, 0.27 - h / 2)
+        ax.add_patch(PathPatch(tr.transform_path(tp), fc=INK, ec="none"))
+        for i, (v, cond) in enumerate(REWARD_ROWS):
+            y = top - i * row
+            ax.text(0.76, y, f"${v.replace('-', '{-}')}$", fontsize=EQ_PT, va="center", ha="right",
+                    math_fontfamily="cm")
+            ax.text(0.88, y, cond, fontsize=EQ_PT, va="center", ha="left", math_fontfamily="cm")
+        _save_tight(fig, "eq_reward")
+
+
+def equations() -> None:
+    for name, tex in EQUATIONS.items():
+        equation(name, tex)
+    reward_cases()
+
+
 # Sizes on the slide (inches); build_poster.py uses the same numbers.
 SIZES = {"example_board": (2.50, 1.55), "win_rates": (2.78, 2.20), "value_heatmap": (2.78, 1.48)}
 
@@ -124,4 +188,5 @@ if __name__ == "__main__":
     example_board(*SIZES["example_board"])
     win_rates(*SIZES["win_rates"])
     value_heatmap(*SIZES["value_heatmap"])
+    equations()
     print("wrote", sorted(p.name for p in OUT.glob("*.png")))

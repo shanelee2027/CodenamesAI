@@ -48,13 +48,16 @@ NAVY = "002060"
 TITLE = "Codenames Spymaster Agents for Human Guessers"
 AUTHORS = "Shane Lee \u00b7 Advisor: Manolis Zampetakis \u00b7 Computer Science, Yale University"
 
-def F(text: str) -> tuple:
-    """A displayed formula: its own centered, bold line."""
-    return ("formula", text)
+def F(name: str) -> tuple:
+    """A displayed equation: the picture figures/<name>.png (make_figures.py),
+    on its own line. The text keeps an empty centered line of the picture's
+    height, holding only a 1 pt white marker; build() finds the marker in a
+    LibreOffice render and places the picture over the line."""
+    return ("formula", name)
 
 
 SECTIONS = {
-    # key: (header, [paragraphs]); a paragraph is a str, a list of (text, bold) runs, or F(formula)
+    # key: (header, [paragraphs]); a paragraph is a str, a list of (text, bold) runs, or F(equation)
     "project": ("THE PROJECT", [
         "The goal of this project is to \u201csolve\u201d Codenames without an algorithm that is close to "
         "cheating, such as a spymaster and guesser that share the same word model. That is, to create a "
@@ -66,14 +69,16 @@ SECTIONS = {
         "Sonnet 5.5.",
     ]),
     "idea1": ("IDEA 1: GAUSSIAN MODEL", [
-        "We can assume the guesser\u2019s sense of which words go together is roughly like ours, but "
-        "with some noise. So we model the guesser as seeing our similarity s(x) between the clue and "
-        "each board word x (ConceptNet Numberbatch embeddings), plus independent Gaussian noise,",
-        F("\u015d(x) = s(x) + \u03b5(x),   \u03b5(x) ~ N(0, \u03c3\u00b2),"),
-        "and revealing words from the highest \u015d down. This gives a probability for every outcome of "
-        "a turn. We then give the clue and number with the highest expected reward, summed over the "
-        "words revealed:",
-        F("R(x) = +1 ours, \u22120.2 neutral, \u22121 opponent\u2019s, \u221210 assassin"),
+        "We can\u2019t assume that our guesser thinks about words and associations exactly the way we do. "
+        "However, we can assume that their associations are similar to ours, with some added noise. Thus, "
+        "for the similarity s(x) between the clue and a board word x, taken from a word embedding space "
+        "(we use ConceptNet Numberbatch), we model the guesser\u2019s similarity as",
+        F("eq_noise"),
+        "Assuming that the guesser reveals words from the highest \u015d down, we get a probability "
+        "distribution over the outcomes of every candidate clue. We then choose the clue and number that "
+        "maximize the expected reward, where a turn\u2019s reward is the sum of R(x) over the words it "
+        "reveals:",
+        F("eq_reward"),
     ]),
     "idea2": ("IDEA 2: GBT MODEL", [
         "The Gaussian model is a guess at how the guesser thinks. Instead we can learn it from data. "
@@ -88,7 +93,7 @@ SECTIONS = {
         "almost surely win on their next turn, so however hard our words are to connect, our best chance "
         "is to go for all of them now. In general, we should favor high-variance clues when behind and "
         "low-variance ones when ahead. So we score a clue by its win probability,",
-        F("W(c, k) = \u03a3 P(outcome) \u00b7 (1 \u2212 V(b\u2032, a \u2212 n)),"),
+        F("eq_win"),
         "where V(a, b) is our chance of winning with a words left against b, estimated by policy "
         "iteration: self-play under the current V, refit V, repeat.",
     ]),
@@ -115,11 +120,11 @@ CHART_TITLES = ["Win rate against Claude Sonnet 5.5", "Learned win probability V
 
 # Pictures: (file, rId, (x, y, w, h) in inches, alt text). Sizes match make_figures.SIZES.
 PICTURES = [
-    ("example_board.png", "rIdPoster1", (0.34, 3.08, 2.50, 1.55), "An example Codenames board from the spymaster's view"),
+    ("example_board.png", "rIdPoster1", (0.44, 3.06, 2.30, 1.426), "An example Codenames board from the spymaster's view"),
     ("win_rates.png", "rIdPoster2", (6.64, 3.22, 2.78, 2.20), "Bar chart: win rate against Claude Sonnet 5.5 for idea 1, the Gaussian model (34.0%), idea 2, the GBT model (49.0%) and idea 3, policy iteration (60.5%), with 95% intervals"),
     ("value_heatmap.png", "rIdPoster3", (3.49, 5.29, 2.78, 1.48), "Heatmap of the learned win probability V4(a, b)"),
 ]
-CAPTION_BOX = (0.15, 4.68, 2.96, 0.55)          # under the board
+CAPTION_BOX = (0.15, 4.52, 2.96, 0.30)          # under the board
 HEATMAP_CAPTION = ("The chance that the team to move wins with a words left against b, after 4 rounds of "
                    "self-play. W uses it to value the board a turn leaves.")
 HEATMAP_CAPTION_BOX = (3.42, 6.80, 2.96, 0.40)
@@ -131,7 +136,7 @@ MOVE_GROUPS = {("Google Shape;132;p25", 1): (3.41, 3.20),     # Idea 3, under Id
                ("Google Shape;142;p25", 1): (3.49, 5.07),     # heatmap title, under Idea 3
                ("Google Shape;142;p25", 0): (6.64, 2.96),     # win-rate title, under the findings box
                ("Google Shape;153;p25", 0): (6.54, 5.50),
-               ("Google Shape;132;p25", 2): (0.12, 5.24)}     # Idea 1, under the board     # Next steps, under the chart
+               ("Google Shape;132;p25", 2): (0.12, 4.84)}     # Idea 1, under the board     # Next steps, under the chart
 # Body text boxes shortened so they end above the figure below them (inches).
 BODY_HEIGHTS = {("Google Shape;132;p25", 0, "Google Shape;136;p25"): 1.45,    # The project, above the board
                 ("Google Shape;132;p25", 1, "Google Shape;136;p25"): 1.50}    # Idea 3, above V
@@ -233,9 +238,13 @@ def body_paragraphs(paragraphs) -> list[str]:
     out = []
     for i, p in enumerate(paragraphs):
         ppr = "" if i == 0 else '<a:pPr><a:spcBef><a:spcPts val="400"/></a:spcBef></a:pPr>'
-        if isinstance(p, tuple):            # F(...): a centered bold formula line
-            runs = [(p[1], True)]
-            ppr = '<a:pPr algn="ctr"><a:spcBef><a:spcPts val="300"/></a:spcBef><a:spcAft><a:spcPts val="300"/></a:spcAft></a:pPr>'
+        if isinstance(p, tuple):            # F(...): an empty line of the equation's height
+            h_pt = equation_size(p[1])[1] * 72
+            out.append(para(run(MARK + p[1], rpr(100, color="FFFFFF")),
+                            f'<a:pPr algn="ctr"><a:lnSpc><a:spcPts val="{round(h_pt * 100)}"/></a:lnSpc>'
+                            '<a:spcBef><a:spcPts val="400"/></a:spcBef><a:spcAft><a:spcPts val="200"/></a:spcAft>'
+                            '</a:pPr>'))
+            continue
         else:
             runs = [(p, False)] if isinstance(p, str) else p
         out.append(para("".join(run(t, rpr(700, bold=b)) for t, b in runs), ppr))
@@ -252,7 +261,20 @@ def fill_section(group, header_name: str, body_name: str, key: str) -> None:
     set_text(find(group, "p:sp", body_name), body_paragraphs(paragraphs))
 
 
-def build() -> None:
+MARK = "EQMARK"        # prefix of the marker text in an equation's line
+EQ_DPI = 600            # make_figures.DPI
+
+
+def equation_size(name: str) -> tuple[float, float]:
+    """(width, height) in inches of figures/<name>.png at the figures' DPI."""
+    from PIL import Image
+    with Image.open(FIG / f"{name}.png") as im:
+        return im.size[0] / EQ_DPI, im.size[1] / EQ_DPI
+
+
+def build(equations: dict[str, tuple[float, float]] | None = None) -> None:
+    """Write poster.pptx; `equations` maps an equation's name to the centre
+    (x, y), in inches, of its line (from measure_equations)."""
     zin = zipfile.ZipFile(SRC)
     doc = minidom.parseString(zin.read("ppt/slides/slide1.xml"))
     rels = minidom.parseString(zin.read("ppt/slides/_rels/slide1.xml.rels"))
@@ -306,8 +328,12 @@ def build() -> None:
     place(find(doc, "p:sp", "Rectangle 22"), *FINDINGS_RECT)
     place(find(doc, "p:sp", "Google Shape;151;p25"), *FINDINGS_TEXT)
 
+    pictures = list(PICTURES)
+    for name, (cx, cy) in (equations or {}).items():
+        w, h = equation_size(name)
+        pictures.append((f"{name}.png", f"rIdEq_{name}", (cx - w / 2, cy - h / 2, w, h), EQUATION_ALT[name]))
     rel_root = rels.documentElement
-    for k, (fname, rid, (x, y, w, h), alt) in enumerate(PICTURES):
+    for k, (fname, rid, (x, y, w, h), alt) in enumerate(pictures):
         pic = frag(
             f'<p:pic><p:nvPicPr><p:cNvPr id="{2002 + k}" name="{escape(fname)}" descr="{escape(alt)}"/>'
             '<p:cNvPicPr><a:picLocks noChangeAspect="1"/></p:cNvPicPr><p:nvPr/></p:nvPicPr>'
@@ -332,9 +358,44 @@ def build() -> None:
             elif item.filename == "ppt/slides/_rels/slide1.xml.rels":
                 data = rels_xml.encode()
             zout.writestr(item, data)
-        for fname, *_ in PICTURES:
+        for fname, *_ in pictures:
             zout.write(FIG / fname, f"ppt/media/poster_{fname}")
     print("wrote", OUT)
+
+
+EQUATION_ALT = {
+    "eq_noise": "s-hat(x) = s(x) + epsilon(x), epsilon(x) ~ N(0, sigma squared)",
+    "eq_reward": "R(x) = 1 if x is ours, -0.2 if neutral, -1 if the opponent's, -10 if the assassin",
+    "eq_win": "W(c, k) = sum over outcomes of P(outcome) times (1 - V(b', a - n))",
+}
+
+
+def to_pdf(tmp: str) -> Path:
+    """poster.pptx as a PDF in `tmp`, through LibreOffice."""
+    profile = (ROOT.parent / "cache" / "libreoffice_profile").resolve()
+    subprocess.run(["soffice", f"-env:UserInstallation=file://{profile}", "--headless",
+                    "--convert-to", "pdf", "--outdir", tmp, str(OUT)], check=True, capture_output=True)
+    return Path(tmp) / "poster.pdf"
+
+
+def measure_equations() -> dict[str, tuple[float, float]]:
+    """Centre (x, y), in inches, of each equation's empty line, from the
+    markers' boxes in a LibreOffice render (pdftotext -bbox, in points)."""
+    import re
+    with tempfile.TemporaryDirectory() as tmp:
+        pdf = to_pdf(tmp)
+        html = subprocess.run(["pdftotext", "-bbox", str(pdf), "-"], check=True, capture_output=True,
+                              text=True).stdout
+    words = [(float(a), float(b), float(c), float(d), t) for a, b, c, d, t in
+             re.findall(r'xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)<', html)]
+    out = {}
+    for x0, y0, x1, y1, t in words:
+        if t.startswith(MARK):
+            name = t[len(MARK):]
+            h_pt = equation_size(name)[1] * 72
+            # The marker sits on the line's baseline, at the bottom of the line box.
+            out[name] = ((x0 + x1) / 2 / 72, (y1 - h_pt / 2) / 72)
+    return out
 
 
 def render() -> None:
@@ -342,15 +403,16 @@ def render() -> None:
     if not (shutil.which("soffice") and shutil.which("pdftoppm")):
         print("no soffice/pdftoppm: skipping the PNG preview")
         return
-    profile = (ROOT.parent / "cache" / "libreoffice_profile").resolve()
     with tempfile.TemporaryDirectory() as tmp:
-        subprocess.run(["soffice", f"-env:UserInstallation=file://{profile}", "--headless",
-                        "--convert-to", "pdf", "--outdir", tmp, str(OUT)], check=True, capture_output=True)
-        subprocess.run(["pdftoppm", "-png", "-r", "200", "-singlefile", str(Path(tmp) / "poster.pdf"),
+        subprocess.run(["pdftoppm", "-png", "-r", "200", "-singlefile", str(to_pdf(tmp)),
                         str(ROOT / "poster")], check=True)
     print("wrote", ROOT / "poster.png")
 
 
 if __name__ == "__main__":
     build()
+    if shutil.which("soffice") and shutil.which("pdftotext"):
+        build(measure_equations())
+    else:
+        print("no soffice/pdftotext: equations left out (their lines stay empty)")
     render()
