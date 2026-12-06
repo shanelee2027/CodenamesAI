@@ -67,7 +67,7 @@ def example_board(w: float, h: float) -> None:
 
 
 def win_rates(w: float, h: float) -> None:
-    names = ["Gaussian\nspymaster", "GBT\nspymaster", "GBT +\npolicy iteration"]
+    names = ["Idea 1\nGaussian model", "Idea 2\nGBT model", "Idea 3\npolicy iteration"]
     rate = np.array([34.0, 49.0, 60.5])
     lo = np.array([28.0, 42.5, 54.0])
     hi = np.array([40.0, 55.5, 67.0])

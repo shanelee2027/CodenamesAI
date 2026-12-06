@@ -8,9 +8,10 @@ text keeps the template's fonts and sizes: headers Encode Sans Condensed
 10 pt bold in navy, body Open Sans 7 pt, the findings box white on navy.
 The placeholder photo and the two sample-chart pictures are removed and the
 figures are placed as pictures in their own positions. The layout is moved
-from the template's so each figure sits by its text: left, the game, the
-example board, LLMs as guessers; middle, the guesser model, playing to win,
-V; right, a two-row findings box, the win-rate chart, results.
+from the template's so each figure sits by its text: left, the project, the
+example board, idea 1 (the Gaussian model); middle, idea 2 (the GBT model),
+idea 3 (policy iteration), V; right, the key finding in a large navy box,
+the win-rate chart, next steps. The reader is assumed to know Codenames.
 
 Content is from the thesis (Codenames Spymaster Agents for Human Guessers).
 
@@ -39,83 +40,93 @@ NAVY = "002060"
 TITLE = "Codenames Spymaster Agents for Human Guessers"
 AUTHORS = "Shane Lee \u00b7 Advisor: Manolis Zampetakis \u00b7 Computer Science, Yale University"
 
+def F(text: str) -> tuple:
+    """A displayed formula: its own centered, bold line."""
+    return ("formula", text)
+
+
 SECTIONS = {
-    # key: (header, [paragraphs]); a paragraph is a str or a list of (text, bold) runs
-    "game": ("THE GAME", [
-        "Two teams share a 5\u00d75 board of 25 words. Each spymaster knows which words are their "
-        "team's and gives a one-word clue with a number, such as OCEAN 3. Their guessers reveal words "
-        "one at a time, until they reveal a word that is not theirs or run out of guesses. Revealing "
-        "the assassin loses at once.",
-        "Unlike chess or poker, Codenames cannot be solved by search: the spymaster cannot know "
-        "exactly how its guessers read a clue.",
+    # key: (header, [paragraphs]); a paragraph is a str, a list of (text, bold) runs, or F(formula)
+    "project": ("THE PROJECT", [
+        "The goal is to \u201csolve\u201d Codenames from the spymaster\u2019s side: to build a spymaster "
+        "agent whose clues work best with human guessers.",
+        "Comparing ideas for such a spymaster takes far more games than we could play with people, so "
+        "we let LLMs guess as a stand-in for humans and compare spymasters by win rate. We train against "
+        "gpt-oss-120b and test with Claude Sonnet 5.5, so no spymaster is tested with the guesser it was "
+        "tuned to.",
     ]),
-    "llm": ("LLMS AS STAND-IN GUESSERS", [
-        "Earlier agents pair a spymaster with a guesser built on the same word embeddings, so the "
-        "spymaster overfits to its partner and can confuse a human. A word2vec spymaster may clue SLUG "
-        "with duke, which a word2vec guesser gets right but a human most likely would not.",
-        "We let an LLM guess instead and optimize only the spymaster. We train against gpt-oss-120b "
-        "and evaluate with Claude Sonnet 5.5, so the spymaster is never tuned to the guesser it is "
-        "tested with.",
+    "idea1": ("IDEA 1: GAUSSIAN MODEL", [
+        "We can assume the guesser\u2019s sense of which words go together is roughly like ours, but "
+        "with some noise. So we model the guesser as seeing our similarity s(x) between the clue and "
+        "each board word x (ConceptNet Numberbatch embeddings), plus independent Gaussian noise,",
+        F("\u015d(x) = s(x) + \u03b5(x),   \u03b5(x) ~ N(0, \u03c3\u00b2),"),
+        "and revealing words from the highest \u015d down. This gives a probability for every outcome of "
+        "a turn. We then give the clue and number with the highest expected reward, summed over the "
+        "words revealed:",
+        F("R(x) = +1 ours, \u22120.2 neutral, \u22121 opponent\u2019s, \u221210 assassin"),
     ]),
-    "model": ("MODELLING THE GUESSER", [
-        "To pick a clue, the spymaster must predict which words the guesser will reveal. Our first "
-        "model ranks words by ConceptNet Numberbatch similarity plus Gaussian noise.",
-        "Our second is a gradient-boosted tree (GBT) over 72 features: six embeddings, human and "
-        "gpt-oss free associations, and word properties. It is trained on gpt-oss's rankings, and its "
-        "scores become pick probabilities through a Plackett\u2013Luce model with a temperature for "
-        "each pick.",
+    "idea2": ("IDEA 2: GBT MODEL", [
+        "The Gaussian model is a guess at how the guesser thinks. Instead we can learn it from data. "
+        "We record gpt-oss-120b\u2019s rankings of board words for many clues and train a "
+        "gradient-boosted tree (GBT) to predict them, from 72 features: six word embeddings, human and "
+        "gpt-oss free associations, and word properties.",
+        "A Plackett\u2013Luce model turns its scores into pick probabilities, which predict the LLM\u2019s "
+        "guesses better than the Gaussian model. The spymaster maximizes the same expected reward.",
     ]),
-    "win": ("PLAYING TO WIN", [
-        "A fixed reward for each revealed word does not maximize wins. Instead we score a clue c with "
-        "number k by its win probability under the GBT,",
-        [("W(c, k) = \u03a3 P(outcome) \u00b7 (1 \u2212 V(b\u2032, a \u2212 n)),", True)],
-        "where the turn reveals n of our words and leaves the opponent b\u2032, and V(a, b) is the "
-        "chance of winning with a words left against b. V depends on how both sides play, so we "
-        "estimate it by policy iteration: self-play under the current V, refit V by logistic "
-        "regression, repeat.",
+    "idea3": ("IDEA 3: POLICY ITERATION", [
+        "More words per turn is not the same as more wins. If the opponent has one word left, they will "
+        "almost surely win on their next turn, so however hard our words are to connect, our best chance "
+        "is to go for all of them now. In general, we should favor high-variance clues when behind and "
+        "low-variance ones when ahead. So we score a clue by its win probability,",
+        F("W(c, k) = \u03a3 P(outcome) \u00b7 (1 \u2212 V(b\u2032, a \u2212 n)),"),
+        "where V(a, b) is our chance of winning with a words left against b, estimated by policy "
+        "iteration: self-play under the current V, refit V, repeat.",
     ]),
-    "results": ("RESULTS", [
-        "Each step raises the win rate against Sonnet as the opposing spymaster, with Sonnet guessing "
-        "for both teams (100 boards, each played twice).",
-        "The GBT spymaster wins by caution, revealing the assassin in only 2.5% of games. Playing for "
-        "wins makes it bolder (mean number 1.96 \u2192 2.46, assassin 8.0%), and it wins more.",
-        "Next: games with human guessers.",
+    "next": ("NEXT STEPS", [
+        [("History. ", True), ("A guesser who missed a word on an earlier clue can come back to it later "
+                               "with an extra guess. A spymaster that tracks which earlier words are still "
+                               "pending can plan its clues around this.", False)],
+        [("Blocking (minimax). ", True), ("The words a turn leaves on the board shape the opponent\u2019s "
+                                          "options: a word left near their words can \u201cblock\u201d the "
+                                          "clue they would most like to give. A minimax spymaster would also "
+                                          "choose clues that leave the opponent\u2019s best next clue weak.",
+                                          False)],
     ]),
 }
 
-FINDINGS = ("KEY FINDINGS", [
-    ("60.5%", "win rate against Claude Sonnet 5.5 as the opposing spymaster"),
-    ("+11.5 points", "from playing to win instead of for words (49.0% \u2192 60.5%, same boards)"),
-])
+FINDING_HEAD = "KEY FINDING"
+FINDING_NUMBER = "60.5%"
+FINDING_TEXT = ("Idea 3\u2019s win rate against Claude Sonnet 5.5 as the opposing spymaster, "
+                "with Sonnet guessing for both teams")
 
-CAPTION = ("An example board from the spymaster's view: red moves first, tan words are neutral and black "
-           "is the assassin. OCEAN 3 aims at WHALE, WAVE and SHIP, but blue BEACH is close too.")
+CAPTION = ("An example board from the red spymaster\u2019s view. OCEAN 3 aims at WHALE, WAVE and SHIP, "
+           "but blue BEACH is close too.")
 
 CHART_TITLES = ["Win rate against Claude Sonnet 5.5", "Learned win probability V\u2084(a, b)"]
 
 # Pictures: (file, rId, (x, y, w, h) in inches, alt text). Sizes match make_figures.SIZES.
 PICTURES = [
     ("example_board.png", "rIdPoster1", (0.34, 3.10, 2.50, 1.55), "An example Codenames board from the spymaster's view"),
-    ("win_rates.png", "rIdPoster2", (6.64, 2.88, 2.78, 2.20), "Bar chart: win rate against Claude Sonnet 5.5 for the Gaussian spymaster (34.0%), the GBT spymaster (49.0%) and the GBT with policy iteration (60.5%), with 95% intervals"),
-    ("value_heatmap.png", "rIdPoster3", (3.49, 5.17, 2.78, 1.48), "Heatmap of the learned win probability V4(a, b)"),
+    ("win_rates.png", "rIdPoster2", (6.64, 3.22, 2.78, 2.20), "Bar chart: win rate against Claude Sonnet 5.5 for idea 1, the Gaussian model (34.0%), idea 2, the GBT model (49.0%) and idea 3, policy iteration (60.5%), with 95% intervals"),
+    ("value_heatmap.png", "rIdPoster3", (3.49, 5.29, 2.78, 1.48), "Heatmap of the learned win probability V4(a, b)"),
 ]
 CAPTION_BOX = (0.15, 4.70, 2.96, 0.55)          # under the board
 HEATMAP_CAPTION = ("The chance that the team to move wins with a words left against b, after 4 rounds of "
                    "self-play. W uses it to value the board a turn leaves.")
-HEATMAP_CAPTION_BOX = (3.42, 6.68, 2.96, 0.40)
-MIDDLE_TOP_BODY_HEIGHT = 1.40     # inches; was 1.77, Playing to Win sits below it
+HEATMAP_CAPTION_BOX = (3.42, 6.80, 2.96, 0.40)
+MIDDLE_TOP_BODY_HEIGHT = 1.40     # inches; was 1.77, Idea 3 sits below it
 
 # Where things move (inches): top-level groups by (name, occurrence) -> new top-left,
 # and the findings box (navy rectangle and its text) -> (x, y, w, h).
-MOVE_GROUPS = {("Google Shape;132;p25", 1): (3.41, 3.20),     # Playing to Win, under Modelling
-               ("Google Shape;142;p25", 1): (3.49, 4.95),     # heatmap title, under Playing to Win
-               ("Google Shape;142;p25", 0): (6.64, 2.62),     # win-rate title, under the findings box
-               ("Google Shape;153;p25", 0): (6.54, 5.30)}     # Results, under the larger chart
+MOVE_GROUPS = {("Google Shape;132;p25", 1): (3.41, 3.20),     # Idea 3, under Idea 2
+               ("Google Shape;142;p25", 1): (3.49, 5.07),     # heatmap title, under Idea 3
+               ("Google Shape;142;p25", 0): (6.64, 2.96),     # win-rate title, under the findings box
+               ("Google Shape;153;p25", 0): (6.54, 5.50)}     # Next steps, under the chart
 # Body text boxes shortened so they end above the figure below them (inches).
-BODY_HEIGHTS = {("Google Shape;132;p25", 0, "Google Shape;136;p25"): 1.30,    # The Game, above the board
-                ("Google Shape;132;p25", 1, "Google Shape;136;p25"): 1.38}    # Playing to Win, above V
-FINDINGS_RECT = (6.62, 1.47, 2.85, 0.98)
-FINDINGS_TEXT = (6.72, 1.54, 2.66, 0.88)
+BODY_HEIGHTS = {("Google Shape;132;p25", 0, "Google Shape;136;p25"): 1.30,    # The project, above the board
+                ("Google Shape;132;p25", 1, "Google Shape;136;p25"): 1.50}    # Idea 3, above V
+FINDINGS_RECT = (6.62, 1.47, 2.85, 1.40)       # larger than the template's, to draw the eye
+FINDINGS_TEXT = (6.72, 1.50, 2.66, 1.34)
 
 # -- XML helpers ----------------------------------------------------------------
 
@@ -212,9 +223,11 @@ def body_paragraphs(paragraphs) -> list[str]:
     out = []
     for i, p in enumerate(paragraphs):
         ppr = "" if i == 0 else '<a:pPr><a:spcBef><a:spcPts val="400"/></a:spcBef></a:pPr>'
-        runs = [(p, False)] if isinstance(p, str) else p
-        if not isinstance(p, str):
-            ppr = '<a:pPr algn="ctr"><a:spcBef><a:spcPts val="400"/></a:spcBef></a:pPr>'
+        if isinstance(p, tuple):            # F(...): a centered bold formula line
+            runs = [(p[1], True)]
+            ppr = '<a:pPr algn="ctr"><a:spcBef><a:spcPts val="300"/></a:spcBef><a:spcAft><a:spcPts val="300"/></a:spcAft></a:pPr>'
+        else:
+            runs = [(p, False)] if isinstance(p, str) else p
         out.append(para("".join(run(t, rpr(700, bold=b)) for t, b in runs), ppr))
     return out
 
@@ -242,23 +255,21 @@ def build() -> None:
              [para(run(AUTHORS, rpr(1200, color=NAVY)), '<a:pPr algn="ctr"/>')])
 
     # Sections, by document order of the reused group names.
-    fill_section(find(doc, "p:grpSp", "Google Shape;132;p25", 0), "Google Shape;134;p25", "Google Shape;136;p25", "game")
-    fill_section(find(doc, "p:grpSp", "Google Shape;132;p25", 2), "Google Shape;134;p25", "Google Shape;136;p25", "llm")
+    fill_section(find(doc, "p:grpSp", "Google Shape;132;p25", 0), "Google Shape;134;p25", "Google Shape;136;p25", "project")
+    fill_section(find(doc, "p:grpSp", "Google Shape;132;p25", 2), "Google Shape;134;p25", "Google Shape;136;p25", "idea1")
     mid_top = find(doc, "p:grpSp", "Google Shape;158;p25")
-    fill_section(mid_top, "Google Shape;160;p25", "Google Shape;162;p25", "model")
+    fill_section(mid_top, "Google Shape;160;p25", "Google Shape;162;p25", "idea2")
     set_child_height(mid_top, find(mid_top, "p:sp", "Google Shape;162;p25"), MIDDLE_TOP_BODY_HEIGHT)
-    fill_section(find(doc, "p:grpSp", "Google Shape;132;p25", 1), "Google Shape;134;p25", "Google Shape;136;p25", "win")
-    fill_section(find(doc, "p:grpSp", "Google Shape;153;p25"), "Google Shape;155;p25", "Google Shape;157;p25", "results")
+    fill_section(find(doc, "p:grpSp", "Google Shape;132;p25", 1), "Google Shape;134;p25", "Google Shape;136;p25", "idea3")
+    fill_section(find(doc, "p:grpSp", "Google Shape;153;p25"), "Google Shape;155;p25", "Google Shape;157;p25", "next")
 
-    # The findings box.
-    head, rows = FINDINGS
-    white = dict(color="FFFFFF", font="Calibri")
-    spc = '<a:pPr><a:spcBef><a:spcPts val="300"/></a:spcBef></a:pPr>'
+    # The findings box: one number, large.
+    ctr = '<a:pPr algn="ctr"/>'
     set_text(find(doc, "p:sp", "Google Shape;151;p25"),
-             [para(run(head, rpr(1000, bold=True, scheme="lt1", font="Encode Sans Condensed Thin")))]
-             + [para(run("> ", rpr(700, bold=True, scheme="lt1", font="Calibri"))
-                     + run(num, rpr(700, bold=True, **white)) + run(" " + label, rpr(700, **white)), spc)
-                for num, label in rows])
+             [para(run(FINDING_HEAD, rpr(1000, bold=True, scheme="lt1", font="Encode Sans Condensed Thin")), ctr),
+              para(run(FINDING_NUMBER, rpr(4000, bold=True, color="FFFFFF", font="Calibri")),
+                   '<a:pPr algn="ctr"><a:lnSpc><a:spcPct val="90000"/></a:lnSpc></a:pPr>'),
+              para(run(FINDING_TEXT, rpr(800, color="FFFFFF", font="Calibri")), ctr)])
 
     # Charts: keep each group's title, drop the sample picture and axis labels.
     for i, title in enumerate(CHART_TITLES):
