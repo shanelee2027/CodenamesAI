@@ -81,12 +81,13 @@ SECTIONS = {
         F("eq_reward"),
     ]),
     "idea2": ("IDEA 2: GBT MODEL", [
-        "The Gaussian model is a guess at how the guesser thinks. Instead we can learn it from data. "
-        "We record gpt-oss-120b\u2019s rankings of board words for many clues and train a "
-        "gradient-boosted tree (GBT) to predict them, from 72 features: six word embeddings, human and "
-        "gpt-oss free associations, and word properties.",
-        "A Plackett\u2013Luce model turns its scores into pick probabilities, which predict the LLM\u2019s "
-        "guesses better than the Gaussian model. The spymaster maximizes the same expected reward.",
+        "The Gaussian model is a big simplification of how humans and LLMs guess, so we can improve it "
+        "by learning from actual data. We record gpt-oss-120b\u2019s guessing behavior and train a "
+        "gradient-boosted tree (GBT) to predict it from 72 features, extracted from six different word "
+        "embeddings, human and gpt-oss free associations, and word properties.",
+        "A Plackett\u2013Luce model turns the GBT\u2019s output scores into probability distributions over "
+        "the guesser\u2019s picks, which predict the LLM\u2019s guesses much better than the Gaussian model: "
+        "on held-out words, a McFadden R\u00b2 of 0.20 against 0.11.",
     ]),
     "idea3": ("IDEA 3: POLICY ITERATION", [
         "More words per turn is not the same as more wins. If the opponent has one word left, they will "
