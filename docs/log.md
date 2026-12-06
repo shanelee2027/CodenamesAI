@@ -8653,3 +8653,7 @@ User's request: assume the reader knows Codenames; keep the board picture. New o
 **Poster tweaks** (user's list): board caption "An example board from the spymaster's view." (no "red"); "V₄" -> "V" in the matrix title, caption without the 4 rounds of self-play ("Our chance to win on our turn, with a words left against b."); V matrix enlarged to 2.95 x 1.72 in with 5.2 pt cell values (was 2.78 x 1.48, 4.4 pt); "KEY FINDING" -> "FINAL RESULT".
 
 **Win-rate chart:** the 95% intervals get a white halo, so the lower half of Idea 3's interval shows against the navy bar (user's note).
+
+## 2026-12-06 — Poster: Next Steps in the user's wording
+
+Replaced both Next Steps paragraphs with the user's text, lightly edited ("selects" to "picks", "future turns" to "a later turn", "this scenario" to "that case", the opponent's blocked clue phrased as "a word that interferes with it"). Fits in the bottom-right column with room to spare.

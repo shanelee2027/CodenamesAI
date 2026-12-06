@@ -93,14 +93,14 @@ SECTIONS = {
         "V, refit V, repeat).",
     ]),
     "next": ("NEXT STEPS", [
-        [("History. ", True), ("A guesser who missed a word on an earlier clue can come back to it later "
-                               "with an extra guess. A spymaster that tracks which earlier words are still "
-                               "pending can plan its clues around this.", False)],
-        [("Blocking (minimax). ", True), ("The words a turn leaves on the board shape the opponent\u2019s "
-                                          "options: a word left near their words can \u201cblock\u201d the "
-                                          "clue they would most like to give. A minimax spymaster would also "
-                                          "choose clues that leave the opponent\u2019s best next clue weak.",
-                                          False)],
+        [("History. ", True), ("When a guesser misses one of the intended words and picks something else "
+                               "instead, we can often expect them to go back for it on a later turn. Thus, "
+                               "we should prefer to clue new words, since clueing the same word again is "
+                               "often a waste.", False)],
+        [("Blocking (minimax). ", True), ("Sometimes our opponent would have a very good clue if not for "
+                                          "one of our words that interferes with it. In that case, we "
+                                          "should avoid clueing that word, even if it would otherwise be a "
+                                          "good clue.", False)],
     ]),
 }
 
