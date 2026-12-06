@@ -5,7 +5,7 @@
 - win_rates.png: win rate against Claude Sonnet 5.5 as the opposing
   spymaster, Sonnet guessing for both teams, 100 boards each played twice
   (thesis Sections 3.5, 4.6 and 5.3), with the 95% intervals reported there.
-- value_heatmap.png: V_4(a, b) from cache/policy_iteration/gbt/V_round4.npz,
+- value_heatmap.png: V(a, b) (the last round, V_4) from cache/policy_iteration/gbt/V_round4.npz,
   the paper's Table 3, in the paper's green/red.
 - eq_*.png: the displayed equations, typeset by matplotlib's mathtext in
   Computer Modern (LaTeX's font; no LaTeX install needed) at 8 pt, cropped
@@ -103,12 +103,12 @@ def value_heatmap(w: float, h: float) -> None:
     M = V[np.ix_(order, order)]                    # rows a = 9..1, columns b = 9..1
     cmap = LinearSegmentedColormap.from_list("winlose", ["#D73027", "#FFFFFF", "#1A9850"])
     fig, ax = plt.subplots(figsize=(w, h))
-    fig.subplots_adjust(left=0.13, right=0.99, top=0.80, bottom=0.03)
+    fig.subplots_adjust(left=0.10, right=0.995, top=0.84, bottom=0.02)
     ax.imshow(M, cmap=cmap, vmin=0, vmax=1, aspect="auto")
     for i in range(9):
         for j in range(9):
             ax.text(j, i, f"{M[i, j]:.2f}", ha="center", va="center",
-                    fontsize=4.4, color=INK)
+                    fontsize=5.2, color=INK)
     ax.set_xticks(range(9), order)
     ax.set_yticks(range(9), order)
     ax.xaxis.tick_top()
@@ -181,7 +181,7 @@ def equations() -> None:
 
 
 # Sizes on the slide (inches); build_poster.py uses the same numbers.
-SIZES = {"example_board": (2.50, 1.55), "win_rates": (2.78, 2.20), "value_heatmap": (2.78, 1.48)}
+SIZES = {"example_board": (2.50, 1.55), "win_rates": (2.78, 2.20), "value_heatmap": (2.95, 1.72)}
 
 if __name__ == "__main__":
     OUT.mkdir(parents=True, exist_ok=True)

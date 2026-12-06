@@ -8649,3 +8649,5 @@ User's request: assume the reader knows Codenames; keep the board picture. New o
 **Idea 3 in the user's wording; R² switched.** Idea 3: the reward should adapt to the situation (one word left for the opponent: clue all our words), high variance behind and low ahead, then W replacing the reward; added what n and b' are. To fit it, Idea 3 moved up 0.12 in, the V matrix down 0.23 in, and its caption was cut to two lines. At the user's word, Idea 2 now quotes the numbered test set: R² 0.35 against 0.25.
 
 **Poster text cut by about a quarter** (user's go-ahead on proposed trims): The Project 96 -> 70 words, Idea 1 98 -> 75, Idea 2 88 -> 62 (the R² now carries "much better"), Idea 3 113 -> 85. Idea 3 and the V matrix moved up 0.20 in into the space freed.
+
+**Poster tweaks** (user's list): board caption "An example board from the spymaster's view." (no "red"); "V₄" -> "V" in the matrix title, caption without the 4 rounds of self-play ("Our chance to win on our turn, with a words left against b."); V matrix enlarged to 2.95 x 1.72 in with 5.2 pt cell values (was 2.78 x 1.48, 4.4 pt); "KEY FINDING" -> "FINAL RESULT".

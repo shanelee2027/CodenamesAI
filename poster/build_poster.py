@@ -104,25 +104,24 @@ SECTIONS = {
     ]),
 }
 
-FINDING_HEAD = "KEY FINDING"
+FINDING_HEAD = "FINAL RESULT"
 FINDING_NUMBER = "60.5%"
 FINDING_TEXT = ("Idea 3\u2019s win rate against Claude Sonnet 5.5 as the opposing spymaster, "
                 "with Sonnet guessing for both teams")
 
-CAPTION = "An example board from the red spymaster\u2019s view."
+CAPTION = "An example board from the spymaster\u2019s view."
 
-CHART_TITLES = ["Win rate against Claude Sonnet 5.5", "Learned win probability V\u2084(a, b)"]
+CHART_TITLES = ["Win rate against Claude Sonnet 5.5", "Learned win probability V(a, b)"]
 
 # Pictures: (file, rId, (x, y, w, h) in inches, alt text). Sizes match make_figures.SIZES.
 PICTURES = [
     ("example_board.png", "rIdPoster1", (0.44, 3.06, 2.30, 1.426), "An example Codenames board from the spymaster's view"),
     ("win_rates.png", "rIdPoster2", (6.64, 3.22, 2.78, 2.20), "Bar chart: win rate against Claude Sonnet 5.5 for idea 1, the Gaussian model (34.0%), idea 2, the GBT model (49.0%) and idea 3, policy iteration (60.5%), with 95% intervals"),
-    ("value_heatmap.png", "rIdPoster3", (3.49, 5.32, 2.78, 1.48), "Heatmap of the learned win probability V4(a, b)"),
+    ("value_heatmap.png", "rIdPoster3", (3.42, 5.30, 2.95, 1.72), "Heatmap of the learned win probability V(a, b)"),
 ]
 CAPTION_BOX = (0.15, 4.52, 2.96, 0.30)          # under the board
-HEATMAP_CAPTION = ("Our chance of winning with a words left against b when it is our turn, after 4 rounds "
-                   "of self-play.")
-HEATMAP_CAPTION_BOX = (3.42, 6.83, 2.96, 0.30)
+HEATMAP_CAPTION = "Our chance to win on our turn, with a words left against b."
+HEATMAP_CAPTION_BOX = (3.42, 7.05, 2.96, 0.20)
 MIDDLE_TOP_BODY_HEIGHT = 1.40     # inches; was 1.77, Idea 3 sits below it
 
 # Where things move (inches): top-level groups by (name, occurrence) -> new top-left,
