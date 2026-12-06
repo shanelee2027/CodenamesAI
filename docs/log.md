@@ -8671,3 +8671,20 @@ ended 0.3 in above the others.
   that size); Next Steps moved down to end level with the other columns.
 - Board enlarged to 2.50 x 1.55 (its drawn size) and centred on the column; caption and
   Idea 1 moved down 0.12 in, which also levels the left column's bottom with the middle.
+
+## 2026-12-06 — Poster: layout that survives Google Slides
+
+Opened in Google Slides, the equations sat on the text, and Idea 3's text ran into the
+heatmap title. The cause: each equation was a picture placed over an empty text line of
+fixed exact line spacing, measured in LibreOffice; Slides sizes that line differently,
+so the text after it moved and the picture did not. Slides also dropped the template's
+header bars (a 459 x 37 PNG with an alphaModFix).
+
+- Each section's text is now cut at its equations into separate text boxes, stacked with
+  the equation pictures at fixed positions. The only measured quantity is each chunk's
+  height (a 1 pt white marker on its own line in a first LibreOffice build; dropped from
+  the final build), so a different line height in another app changes the gaps by a few
+  hundredths of an inch, not the order of things.
+- The header bars are plain dark-gray rectangles of the same size.
+- The marker had to be its own line: as a run at the end of the last line, LibreOffice
+  left it out of the PDF's text.

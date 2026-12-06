@@ -49,10 +49,10 @@ TITLE = "Codenames Spymaster Agents for Human Guessers"
 AUTHORS = "Shane Lee \u00b7 Advisor: Manolis Zampetakis \u00b7 Computer Science, Yale University"
 
 def F(name: str) -> tuple:
-    """A displayed equation: the picture figures/<name>.png (make_figures.py),
-    on its own line. The text keeps an empty centered line of the picture's
-    height, holding only a 1 pt white marker; build() finds the marker in a
-    LibreOffice render and places the picture over the line."""
+    """A displayed equation: the picture figures/<name>.png (make_figures.py).
+    The section's text is cut there into separate text boxes, stacked with the
+    pictures at fixed positions (see build), so the layout does not depend on
+    how an app sizes lines: Google Slides and LibreOffice differ."""
     return ("formula", name)
 
 
@@ -231,20 +231,30 @@ def caption_box(template, sid: str, name: str, box, text: str):
 # -- build ----------------------------------------------------------------------
 
 
-def body_paragraphs(paragraphs) -> list[str]:
+def body_paragraphs(paragraphs, marker: str | None = None) -> list[str]:
+    """Text paragraphs; `marker` (measuring builds only) ends the last one with
+    a 1 pt white line, whose position in a render gives the text's last baseline."""
     out = []
     for i, p in enumerate(paragraphs):
         ppr = "" if i == 0 else '<a:pPr><a:spcBef><a:spcPts val="400"/></a:spcBef></a:pPr>'
-        if isinstance(p, tuple):            # F(...): an empty line of the equation's height
-            h_pt = equation_size(p[1])[1] * 72
-            out.append(para(run(MARK + p[1], rpr(100, color="FFFFFF")),
-                            f'<a:pPr algn="ctr"><a:lnSpc><a:spcPts val="{round(h_pt * 100)}"/></a:lnSpc>'
-                            '<a:spcBef><a:spcPts val="400"/></a:spcBef><a:spcAft><a:spcPts val="200"/></a:spcAft>'
-                            '</a:pPr>'))
-            continue
+        out.append(para("".join(run(t, rpr(700, bold=b)) for t, b in ([(p, False)] if isinstance(p, str) else p)),
+                        ppr))
+    if marker:      # its own 1 pt line: LibreOffice drops it from the PDF's text when it shares a line
+        out.append(para(run(MARK + marker, rpr(100, color="FFFFFF")),
+                        '<a:pPr><a:lnSpc><a:spcPts val="100"/></a:lnSpc></a:pPr>'))
+    return out
+
+
+def chunks(paragraphs) -> list[tuple]:
+    """A section's paragraphs as ("text", [paragraphs]) and ("eq", name) items, in order."""
+    out: list[tuple] = []
+    for p in paragraphs:
+        if isinstance(p, tuple):
+            out.append(("eq", p[1]))
+        elif out and out[-1][0] == "text":
+            out[-1][1].append(p)
         else:
-            runs = [(p, False)] if isinstance(p, str) else p
-        out.append(para("".join(run(t, rpr(700, bold=b)) for t, b in runs), ppr))
+            out.append(("text", [p]))
     return out
 
 
@@ -252,14 +262,50 @@ def header_paragraph(text: str) -> list[str]:
     return [para(run(text, rpr(1000, bold=True, color=NAVY, font="Encode Sans Condensed Thin")))]
 
 
-def fill_section(group, header_name: str, body_name: str, key: str) -> None:
+def fill_section(group, header_name: str, body_name: str, key: str, measuring: bool) -> list[tuple]:
+    """Header and the body's first text chunk; returns the items after it."""
     header, paragraphs = SECTIONS[key]
+    items = chunks(paragraphs)
     set_text(find(group, "p:sp", header_name), header_paragraph(header))
-    set_text(find(group, "p:sp", body_name), body_paragraphs(paragraphs))
+    marker = f"{key}0" if measuring and len(items) > 1 else None
+    set_text(find(group, "p:sp", body_name), body_paragraphs(items[0][1], marker))
+    return items[1:]
 
 
-MARK = "EQMARK"        # prefix of the marker text in an equation's line
+MARK = "EQMARK"         # prefix of the marker words (measuring builds only)
 EQ_DPI = 600            # make_figures.DPI
+EQ_GAP_ABOVE = 0.05     # inches from the text's last baseline to an equation's top
+EQ_GAP_BELOW = 0.04     # inches from an equation's bottom to the next text box's top
+GUESS_HEIGHT = 0.5      # a text chunk's height before it has been measured
+
+
+def abs_box(group, child) -> tuple[float, float, float, float]:
+    """A group's direct child's (x, y, w, h) on the slide, in inches."""
+    gx = group.getElementsByTagName("a:xfrm")[0]
+    g = lambda tag, i=0: gx.getElementsByTagName(tag)[0]
+    sx = int(g("a:ext").getAttribute("cx")) / int(g("a:chExt").getAttribute("cx"))
+    sy = int(g("a:ext").getAttribute("cy")) / int(g("a:chExt").getAttribute("cy"))
+    cx = xfrm_of(child)
+    off, ext = cx.getElementsByTagName("a:off")[0], cx.getElementsByTagName("a:ext")[0]
+    x = int(g("a:off").getAttribute("x")) + (int(off.getAttribute("x")) - int(g("a:chOff").getAttribute("x"))) * sx
+    y = int(g("a:off").getAttribute("y")) + (int(off.getAttribute("y")) - int(g("a:chOff").getAttribute("y"))) * sy
+    return x / EMU, y / EMU, int(ext.getAttribute("cx")) * sx / EMU, int(ext.getAttribute("cy")) * sy / EMU
+
+
+def solid_bars(doc) -> None:
+    """The template's header bars are a small PNG (rId3) that Google Slides
+    drops; each becomes a plain dark-gray rectangle of the same size."""
+    for pic in list(doc.getElementsByTagName("p:pic")):
+        blips = pic.getElementsByTagName("a:blip")
+        if not blips or blips[0].getAttribute("r:embed") != "rId3":
+            continue
+        cnv = pic.getElementsByTagName("p:cNvPr")[0]
+        xf = xfrm_of(pic).toxml()
+        sp = frag(f'<p:sp><p:nvSpPr><p:cNvPr id="{cnv.getAttribute("id")}" name="{cnv.getAttribute("name")}" '
+                  'descr="Header bar"/><p:cNvSpPr/><p:nvPr/></p:nvSpPr>'
+                  f'<p:spPr>{xf}<a:prstGeom prst="rect"><a:avLst/></a:prstGeom>'
+                  '<a:solidFill><a:srgbClr val="2A2A2A"/></a:solidFill><a:ln><a:noFill/></a:ln></p:spPr></p:sp>')[0]
+        pic.parentNode.replaceChild(doc.importNode(sp, True), pic)
 
 
 def equation_size(name: str) -> tuple[float, float]:
@@ -269,9 +315,12 @@ def equation_size(name: str) -> tuple[float, float]:
         return im.size[0] / EQ_DPI, im.size[1] / EQ_DPI
 
 
-def build(equations: dict[str, tuple[float, float]] | None = None) -> None:
-    """Write poster.pptx; `equations` maps an equation's name to the centre
-    (x, y), in inches, of its line (from measure_equations)."""
+def build(heights: dict[str, float] | None = None) -> dict[str, float]:
+    """Write poster.pptx. `heights` maps a text chunk to the distance from its
+    box's top to its last baseline (measure_heights); without it the chunks
+    get GUESS_HEIGHT and carry markers, for measuring. Returns each chunk's box top."""
+    measuring = heights is None
+    heights = heights or {}
     zin = zipfile.ZipFile(SRC)
     doc = minidom.parseString(zin.read("ppt/slides/slide1.xml"))
     rels = minidom.parseString(zin.read("ppt/slides/_rels/slide1.xml.rels"))
@@ -284,13 +333,15 @@ def build(equations: dict[str, tuple[float, float]] | None = None) -> None:
              [para(run(AUTHORS, rpr(1200, color=NAVY)), '<a:pPr algn="ctr"/>')])
 
     # Sections, by document order of the reused group names.
-    fill_section(find(doc, "p:grpSp", "Google Shape;132;p25", 0), "Google Shape;134;p25", "Google Shape;136;p25", "project")
-    fill_section(find(doc, "p:grpSp", "Google Shape;132;p25", 2), "Google Shape;134;p25", "Google Shape;136;p25", "idea1")
+    fill_section(find(doc, "p:grpSp", "Google Shape;132;p25", 0), "Google Shape;134;p25", "Google Shape;136;p25", "project", measuring)
+    rest = {"idea1": fill_section(find(doc, "p:grpSp", "Google Shape;132;p25", 2), "Google Shape;134;p25",
+                                  "Google Shape;136;p25", "idea1", measuring)}
     mid_top = find(doc, "p:grpSp", "Google Shape;158;p25")
-    fill_section(mid_top, "Google Shape;160;p25", "Google Shape;162;p25", "idea2")
+    fill_section(mid_top, "Google Shape;160;p25", "Google Shape;162;p25", "idea2", measuring)
     set_child_height(mid_top, find(mid_top, "p:sp", "Google Shape;162;p25"), MIDDLE_TOP_BODY_HEIGHT)
-    fill_section(find(doc, "p:grpSp", "Google Shape;132;p25", 1), "Google Shape;134;p25", "Google Shape;136;p25", "idea3")
-    fill_section(find(doc, "p:grpSp", "Google Shape;153;p25"), "Google Shape;155;p25", "Google Shape;157;p25", "next")
+    rest["idea3"] = fill_section(find(doc, "p:grpSp", "Google Shape;132;p25", 1), "Google Shape;134;p25",
+                                 "Google Shape;136;p25", "idea3", measuring)
+    fill_section(find(doc, "p:grpSp", "Google Shape;153;p25"), "Google Shape;155;p25", "Google Shape;157;p25", "next", measuring)
 
     # The findings box: one number, large.
     ctr = '<a:pPr algn="ctr"/>'
@@ -325,10 +376,38 @@ def build(equations: dict[str, tuple[float, float]] | None = None) -> None:
     place(find(doc, "p:sp", "Rectangle 22"), *FINDINGS_RECT)
     place(find(doc, "p:sp", "Google Shape;151;p25"), *FINDINGS_TEXT)
 
+    solid_bars(doc)
+
+    # Equations and the text after them, stacked under each section's first chunk.
     pictures = list(PICTURES)
-    for name, (cx, cy) in (equations or {}).items():
-        w, h = equation_size(name)
-        pictures.append((f"{name}.png", f"rIdEq_{name}", (cx - w / 2, cy - h / 2, w, h), EQUATION_ALT[name]))
+    tops: dict[str, float] = {}
+    sid = 2100
+    for key, items in rest.items():
+        group = find(doc, "p:grpSp", "Google Shape;132;p25", {"idea3": 1, "idea1": 2}[key])
+        body = find(group, "p:sp", "Google Shape;136;p25")
+        bx, by, bw, _ = abs_box(group, body)
+        tops[f"{key}0"] = by
+        y = by + heights.get(f"{key}0", GUESS_HEIGHT)
+        for i, (kind, content) in enumerate(items, start=1):
+            if kind == "eq":
+                w, h = equation_size(content)
+                y += EQ_GAP_ABOVE
+                pictures.append((f"{content}.png", f"rIdEq_{content}", (bx + (bw - w) / 2, y, w, h),
+                                 EQUATION_ALT[content]))
+                y += h + EQ_GAP_BELOW
+                continue
+            name = f"{key}{i}"
+            box = body.cloneNode(True)
+            box.getElementsByTagName("p:cNvPr")[0].setAttribute("id", str(sid))
+            box.getElementsByTagName("p:cNvPr")[0].setAttribute("name", f"{key} text {i}")
+            sid += 1
+            followed = i < len(items)
+            set_text(box, body_paragraphs(content, name if measuring and followed else None))
+            hh = heights.get(name, GUESS_HEIGHT)
+            place(box, bx, y, bw, hh + 0.1)
+            tree.appendChild(box)
+            tops[name] = y
+            y += hh
     rel_root = rels.documentElement
     for k, (fname, rid, (x, y, w, h), alt) in enumerate(pictures):
         pic = frag(
@@ -358,6 +437,7 @@ def build(equations: dict[str, tuple[float, float]] | None = None) -> None:
         for fname, *_ in pictures:
             zout.write(FIG / fname, f"ppt/media/poster_{fname}")
     print("wrote", OUT)
+    return tops
 
 
 EQUATION_ALT = {
@@ -375,23 +455,18 @@ def to_pdf(tmp: str) -> Path:
     return Path(tmp) / "poster.pdf"
 
 
-def measure_equations() -> dict[str, tuple[float, float]]:
-    """Centre (x, y), in inches, of each equation's empty line, from the
-    markers' boxes in a LibreOffice render (pdftotext -bbox, in points)."""
+def measure_heights(tops: dict[str, float]) -> dict[str, float]:
+    """Each marked text chunk's last baseline below its box top, in inches,
+    from the markers' boxes in a LibreOffice render (pdftotext -bbox, points)."""
     import re
     with tempfile.TemporaryDirectory() as tmp:
         pdf = to_pdf(tmp)
         html = subprocess.run(["pdftotext", "-bbox", str(pdf), "-"], check=True, capture_output=True,
                               text=True).stdout
-    words = [(float(a), float(b), float(c), float(d), t) for a, b, c, d, t in
-             re.findall(r'xMin="([\d.]+)" yMin="([\d.]+)" xMax="([\d.]+)" yMax="([\d.]+)">([^<]*)<', html)]
     out = {}
-    for x0, y0, x1, y1, t in words:
+    for y1, t in re.findall(r'yMax="([\d.]+)">([^<]*)<', html):
         if t.startswith(MARK):
-            name = t[len(MARK):]
-            h_pt = equation_size(name)[1] * 72
-            # The marker sits on the line's baseline, at the bottom of the line box.
-            out[name] = ((x0 + x1) / 2 / 72, (y1 - h_pt / 2) / 72)
+            out[t[len(MARK):]] = float(y1) / 72 - tops[t[len(MARK):]]
     return out
 
 
@@ -407,9 +482,9 @@ def render() -> None:
 
 
 if __name__ == "__main__":
-    build()
+    tops = build()
     if shutil.which("soffice") and shutil.which("pdftotext"):
-        build(measure_equations())
+        build(measure_heights(tops))
     else:
-        print("no soffice/pdftotext: equations left out (their lines stay empty)")
+        print("no soffice/pdftotext: text after each equation left at a guessed position")
     render()
