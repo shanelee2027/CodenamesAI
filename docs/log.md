@@ -8688,3 +8688,13 @@ header bars (a 459 x 37 PNG with an alphaModFix).
 - The header bars are plain dark-gray rectangles of the same size.
 - The marker had to be its own line: as a run at the end of the last line, LibreOffice
   left it out of the PDF's text.
+
+## 2026-12-07 — Head-to-head with the identical +1 guesser on both sides (running)
+
+User's question: with the history guesser on our side, how much does a spymaster that plans for it gain? The earlier diagnostic compared each pairing with gbt_win_value + plain gpt-oss (unaware 50.8%, aware 51.7%, paired +0.8 [-1.5, +3.2]), and its unaware side used the fixed-slot guesser (`after=2`), not the ranked one. This match: gbt_clear_spot_plus_one against gbt_win_value, both with `clearplusone:order=rank:deepinfra:openai/gpt-oss-120b:low`, seeds 0-299 of split_test, both seatings, gpu_trees, 4 workers under a 4 GB memory guard, spend stop at $1.30 December usage (usage $0.94 at launch). Label `clearspot-vs-gbtw-bothplusone-gptoss-test-p1`; backup `cache/backups/llm_store_2026-12-07_pre_clearspot-vs-gbtw-bothplusone-gptoss-test-p1.db`. Pilot (5 boards) 50.0%, clean. Main run started 12:50.
+
+Also measured (user's question, free): the Sonnet comparison is already paired by board. Per-board scores of gbt_win_value and gbt_clear_spot_plus_one against the Sonnet spymaster correlate at 0.68; 77 of 100 boards have the same result. Paired SE 2.5 points against 4.5 unpaired. Paired t = 1.18, p = 0.24 (Wilcoxon 0.24); differing boards 14 better, 9 worse. About 560 boards for 80% power at a true +3.
+
+## 2026-12-07 — Thesis Section 6 (History), first draft
+
+User's outline: lead with history; a spymaster that plans for it needs a guesser that uses it; prompting gpt-oss to use history mostly failed, so we implement it ourselves; then the simulated history guesser, and on from there. Written to the thesis repo as sections/05-history.tex (098fa5e): motivation; the probes (3.3% with history; 0 of 72 in the obvious positions without the rule; 32% with the rule at medium effort, but wrong-guess turns 47.6% against 33.6%); the +1 guesser (relatedness question after a miss, top-ranked clear leftover, slot by rank with the 82/54% and 96/79/57/44% rates); the spymaster's clear-set model and W; results. The gpt-oss head-to-head is a bold placeholder until the match above finishes. Left out: the bank model (46.0%), the other placements, the slip guesser.
