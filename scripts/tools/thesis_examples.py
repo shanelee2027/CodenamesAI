@@ -1,0 +1,449 @@
+"""Worked examples for the thesis, from real positions of the Sonnet test games.
+
+Each subcommand prints the numbers it uses, so every value in the paper's
+example figures and tables can be traced to this script.
+
+- `gaussian`: Section 3's figure (figures/gaussian-example.pdf in the thesis
+  repo). The Gaussian spymaster's (sigma 1.5) opening clue on board 33 of its
+  Sonnet match (`sonnet-match-800-legal2`, it moves first), DRANK 2: each
+  word's standardized Numberbatch similarity, with the N(s, sigma^2) the
+  model puts around it, and the expected reward of each number.
+- `gbt`: Section 4's table. LONDON 2, given by Sonnet as the opposing
+  spymaster (team B; ours, the policy-iteration spymaster, is team A) on board 31 of `gbtw-full-vs-sonnet-test-p1` (turn 5), Sonnet
+  guessing: per word, the Numberbatch z and its rank, the Gaussian model's
+  probability of being picked first (sigma 1.5, Monte Carlo), and the GBT's
+  (softmax of f / tau_1).
+- `tree`: Section 5's figure. For one position and one clue, the probability
+  of each way the turn can end under the GBT (with its per-pick
+  temperatures) and the win probability after it from V_4, which sum to
+  W(c, k).
+- `lead`: Section 5's text. Mean number by score in the two GBT spymasters'
+  Sonnet matches.
+- `scan`: Section 5's example. On gbt_win_value's turns in its Sonnet match,
+  where one side leads by 2 or more, the clue maximizing W and the clue
+  maximizing the expected reward, from one scoring pass (full pool, GPU
+  trees, ~10 s a position).
+
+    python scripts/tools/thesis_examples.py gaussian --out PATH.pdf
+    python scripts/tools/thesis_examples.py gbt
+    python scripts/tools/thesis_examples.py tree --seed 0 --turn 2 --clue point --number 2 [--seating A=sonnet_spymaster]
+    python scripts/tools/thesis_examples.py lead
+    python scripts/tools/thesis_examples.py scan --out cache/thesis_examples_scan.jsonl --limit 120
+"""
+
+from __future__ import annotations
+
+import argparse
+import json
+import sqlite3
+import time
+from collections import defaultdict
+from pathlib import Path
+
+import numpy as np
+
+ROOT = Path(__file__).resolve().parents[2]
+STORE = ROOT / "cache" / "llm_store.db"
+GAUSS_LABEL = "sonnet-match-800-legal2"
+GBT_LABEL = "gbt-full-vs-sonnet-test-p1"
+GBTW_LABEL = "gbtw-full-vs-sonnet-test-p1"
+V_PATH = ROOT / "cache" / "policy_iteration" / "gbt" / "V_round4.npz"
+SIGMA = 1.5
+# The board figure's colors (figures/example-board.tex): we are red.
+COLOR = {"own": "#CC3E34", "opponent": "#2E68BA", "neutral": "#C9AE78", "assassin": "#262626"}
+
+
+def games(label: str):
+    db = sqlite3.connect(f"file:{STORE}?mode=ro", uri=True)
+    return db.execute("select seed, label, board, turns from game_records where label like ? order by seed, label",
+                      (label + "|%",)).fetchall()
+
+
+def seat(label: str, name: str) -> str:
+    """The team ("A" or "B") that spymaster `name` played in this game."""
+    return "A" if label.split("|")[1].startswith("A=" + name) else "B"
+
+
+def test_position(seed: int, label_like: str, turn: int):
+    """(board view of the team to move, that turn's record) at the start of
+    `turn` of the game on `seed` under `label_like`."""
+    from codenames.board import Board, OpponentBoardView, Role, load_three_way_split
+
+    (row,) = [r for r in games(label_like.split("|")[0]) if r[0] == seed and label_like in r[1]]
+    board = Board.generate(seed, vocabulary=load_three_way_split()["test"])
+    assert sorted(board.words_by_role(Role.OWN)) == sorted(json.loads(row[2])["own"])
+    turns = json.loads(row[3])
+    for t in turns[:turn]:
+        for w, _ in t["guesses"]:
+            board.reveal(w)
+    t = turns[turn]
+    return (board if t["team"] == "A" else OpponentBoardView(board)), t
+
+
+# --- Section 3 -------------------------------------------------------------
+
+def gaussian(out: Path, seed: int = 33) -> None:
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from codenames.clue_stats import ClueStats
+    from codenames.game import role_costs
+    from codenames.board import Role
+    from codenames.similarity import SimilarityTensor
+    from codenames.spymasters.expected_words import gain_and_penalty
+
+    (row,) = [r for r in games(GAUSS_LABEL) if r[0] == seed and seat(r[1], "expected_words") == "A"]
+    board = json.loads(row[2])
+    turn = json.loads(row[3])[0]
+    role = {w: r for r, ws in board.items() for w in ws}
+    words = list(role)
+    sims = SimilarityTensor.load()
+    stats = ClueStats.load(stem="clue_stats_online")
+    si = stats.space_index("numberbatch")
+    ci = sims.clue_index[turn["clue"].lower()]
+    raw = np.array([float(sims.tensor[ci, sims.board_index[w.lower()], sims.spaces.index("numberbatch")])
+                    for w in words])
+    z = (raw - stats.mean[ci, si]) / stats.std[ci, si]
+    order = list(np.argsort(-z))
+
+    own = np.sort(np.array([z[i] for i in range(len(words)) if role[words[i]] == "own"]))[::-1]
+    bad_i = [i for i in range(len(words)) if role[words[i]] != "own"]
+    rc = role_costs(None, None, None)
+    costs = np.array([rc[Role[role[words[i]].upper()]] for i in bad_i])
+    gain, pen = gain_and_penalty(own[None, :], z[bad_i][None, :], costs, SIGMA, max_number=None)
+    top_b = max(z[i] for i in bad_i)
+    r = sum(1 for x in own if x > top_b)
+    print(f"seed {seed}: {turn['clue']} {turn['number']}, guesses {turn['guesses']}; r(c) = {r}")
+    for i in order[:8]:
+        print(f"  {words[i]:12s} {role[words[i]]:9s} z = {z[i]:5.2f}")
+    for k in range(1, 6):
+        print(f"  k={k}: expected words {gain[0, k - 1]:.3f}, penalty {pen[0, k - 1]:.3f}, "
+              f"reward {gain[0, k - 1] - pen[0, k - 1]:.3f}")
+    a, b = sorted(own)[-3], top_b
+    from math import erf, sqrt
+    print(f"  P(3rd own above top other word) = Phi(({a:.2f} - {b:.2f}) / (sigma sqrt 2)) = "
+          f"{0.5 * (1 + erf((a - b) / (SIGMA * sqrt(2)) / sqrt(2))):.3f}")
+
+    plt.rcParams.update({"font.family": "STIXGeneral", "mathtext.fontset": "stix", "font.size": 8,
+                         "axes.linewidth": 0.5, "xtick.major.width": 0.5, "xtick.major.size": 2.5,
+                         "axes.edgecolor": "#555555"})
+    shown = order[:7]
+    rest = order[7:]
+    fig, ax = plt.subplots(figsize=(3.1, 2.35))
+    grid = np.linspace(-3.5, 12.5, 700)
+    gap = 1.0
+    for row_i, i in enumerate(shown):
+        y0 = -row_i * gap
+        dens = np.exp(-0.5 * ((grid - z[i]) / SIGMA) ** 2)
+        c = COLOR[role[words[i]]]
+        ax.fill_between(grid, y0, y0 + 0.82 * dens, color=c, alpha=0.22, lw=0, zorder=1)
+        ax.plot(grid, y0 + 0.82 * dens, color=c, lw=0.6, zorder=2)
+        ax.plot([grid[0], grid[-1]], [y0, y0], color="#BBBBBB", lw=0.4, zorder=0)
+        ax.plot([z[i]], [y0], "o", ms=3.6, color=c, mec="white", mew=0.5, zorder=3)
+    y_rest = -len(shown) * gap
+    ax.plot([grid[0], grid[-1]], [y_rest, y_rest], color="#BBBBBB", lw=0.4, zorder=0)
+    for i in rest:
+        ax.plot([z[i]], [y_rest], "o", ms=2.6, color=COLOR[role[words[i]]], mec="white", mew=0.4, zorder=3,
+                alpha=0.9)
+    ax.axvline(top_b, color="#333333", lw=0.6, ls=(0, (3, 2)), zorder=4)
+    ax.text(top_b + 0.15, 0.62, r"$\max_{b \in B}\, s(c, b)$", fontsize=7, va="bottom", ha="left")
+    ax.set_yticks([-k * gap for k in range(len(shown))] + [y_rest])
+    ax.set_yticklabels([words[i].upper() for i in shown] + [f"{len(rest)} others"], fontsize=6.5)
+    ax.tick_params(axis="y", length=0, pad=3)
+    ax.set_xlim(-3.0, 12.0)
+    ax.set_ylim(y_rest - 0.5, 1.05)
+    for s in ("top", "right", "left"):
+        ax.spines[s].set_visible(False)
+    ax.set_xlabel(r"$s(c, x)$ for $c = $ DRANK", fontsize=7.5, labelpad=2)
+    ax.tick_params(axis="x", labelsize=6.5)
+    handles = [plt.Line2D([], [], marker="o", ls="", ms=3.6, color=COLOR[k], mec="white", mew=0.5, label=lab)
+               for k, lab in (("own", "ours"), ("opponent", "opponent"), ("neutral", "neutral"),
+                              ("assassin", "assassin"))]
+    ax.legend(handles=handles, loc="lower right", fontsize=6, frameon=False, handletextpad=0.2,
+              borderaxespad=0.2, labelspacing=0.25)
+    fig.tight_layout(pad=0.2)
+    fig.savefig(out)
+    print("wrote", out)
+
+
+# --- Section 4 -------------------------------------------------------------
+
+def gbt(seed: int = 31, turn: int = 5, seating: str = "A=gbt_win_value") -> None:
+    from codenames.clue_stats import ClueStats
+    from codenames.similarity import SimilarityTensor
+    from codenames.spymasters.fresh_split_listener import PICK_TEMPERATURES, FreshSplitListenerSpymaster
+
+    view, t = test_position(seed, f"{GBTW_LABEL}|{seating}", turn)
+    sm = FreshSplitListenerSpymaster(shortlist=1000, sigma=SIGMA, max_rarity=10.0)
+    sims = SimilarityTensor.load()
+    stats = ClueStats.load(stem="clue_stats_online")
+    si = stats.space_index("numberbatch")
+    L = sm.listen(view, t["clue"], sims)
+    words, roles, f = L["words"], [r.name.lower() for r in L["roles"]], np.asarray(L["scores"])
+    ci = sims.clue_index[t["clue"].lower()]
+    raw = np.array([float(sims.tensor[ci, sims.board_index[w.lower()], sims.spaces.index("numberbatch")])
+                    for w in words])
+    z = (raw - stats.mean[ci, si]) / stats.std[ci, si]
+    p_gbt = np.exp(f / PICK_TEMPERATURES[0])
+    p_gbt /= p_gbt.sum()
+    rng = np.random.default_rng(0)
+    draws = 200_000
+    p_gauss = np.bincount(np.argmax(z[None, :] + rng.normal(0, SIGMA, (draws, len(z))), 1),
+                          minlength=len(z)) / draws
+    rank_z = {w: k + 1 for k, w in enumerate(np.array(words)[np.argsort(-z)])}
+    rank_f = {w: k + 1 for k, w in enumerate(np.array(words)[np.argsort(-f)])}
+    print(f"seed {seed} turn {turn}: {t['clue']} {t['number']} (team {t['team']}), "
+          f"guesses {t['guesses']}, {len(words)} words left")
+    for i in np.argsort(-np.maximum(p_gbt, p_gauss)):
+        print(f"  {words[i]:12s} {roles[i]:9s} z={z[i]:6.3f} (rank {rank_z[words[i]]:2d}) "
+              f"P_gauss={p_gauss[i]:.5f}  f={f[i]:5.3f} (rank {rank_f[words[i]]:2d}) P_gbt={p_gbt[i]:.5f}")
+    top = sorted(set(np.argsort(-z)[:4]) | {int(np.argmax(f))})      # the table's rows
+    rest = [i for i in range(len(words)) if i not in top]
+    print(f"  the other {len(rest)} words: P_gauss={p_gauss[rest].sum():.5f} P_gbt={p_gbt[rest].sum():.5f}")
+
+
+# --- Section 5 -------------------------------------------------------------
+
+def tree(seed: int, turn: int, clue: str, number: int, seating: str, out: Path | None = None) -> None:
+    from codenames.board import Role
+    from codenames.similarity import SimilarityTensor
+    from codenames.spymasters.fresh_split_listener import PICK_TEMPERATURES, FreshSplitListenerSpymaster
+    from codenames.spymasters.pick_temperature_listener import tempered_gain_and_penalty
+    from codenames.win_value import WinValue
+
+    view, t = test_position(seed, f"{GBTW_LABEL}|{seating}", turn)
+    sm = FreshSplitListenerSpymaster(shortlist=1000, sigma=SIGMA, max_rarity=10.0)
+    sims = SimilarityTensor.load()
+    L = sm.listen(view, clue, sims)
+    roles = L["roles"]
+    s = np.asarray(L["scores"])
+    own = np.array([r == Role.OWN for r in roles])
+    s_own, s_bad = s[own][None, :], s[~own][None, :]
+    bad_roles = [r for r in roles if r != Role.OWN]
+    a, b = int(own.sum()), sum(r == Role.OPPONENT for r in roles)
+
+    def ends(role: Role) -> np.ndarray:
+        ind = np.array([float(r == role) for r in bad_roles])
+        _, pen = tempered_gain_and_penalty(s_own, s_bad, ind, number, PICK_TEMPERATURES)
+        return np.diff(np.concatenate([[0.0], pen[0].astype(float)]))   # P(j own words, then this role)
+
+    gain, _ = tempered_gain_and_penalty(s_own, s_bad, np.zeros(len(bad_roles)), number, PICK_TEMPERATURES)
+    reach = np.concatenate([[1.0], np.diff(np.concatenate([[0.0], gain[0].astype(float)]))])  # P(>= j own)
+    e_opp, e_ass = ends(Role.OPPONENT), ends(Role.ASSASSIN)
+    e_neu = reach[:-1] - reach[1:] - e_opp - e_ass
+    w = WinValue(V_PATH).after(a, b)
+    print(f"seed {seed} turn {turn}: we have a={a}, they have b={b}; clue {clue} {number} "
+          f"(played: {t['clue']} {t['number']}, guesses {t['guesses']})")
+    total = 0.0
+    for j in range(number):
+        for name, p, val in (("neutral", e_neu[j], w["neutral"][j]), ("opponent", e_opp[j], w["opponent"][j]),
+                             ("assassin", e_ass[j], 0.0)):
+            print(f"  {j} own, then {name:8s}: P = {p:.3f}, win after = {val:.3f}")
+            total += p * val
+    print(f"  {number} own, stop      : P = {reach[number]:.3f}, win after = {w['stop'][number]:.3f}")
+    total += reach[number] * w["stop"][number]
+    print(f"  W = {total:.4f}")
+    # Who the first pick is, by identity and by word, for the branch labels.
+    p1 = np.exp((s - s.max()) / PICK_TEMPERATURES[0])
+    p1 /= p1.sum()
+    for i in np.argsort(-p1)[:6]:
+        print(f"  first pick {L['words'][i]:12s} {roles[i].name.lower():9s} {p1[i]:.3f}")
+    if out is not None:
+        if number != 2:
+            raise SystemExit("the drawing is laid out for number 2")
+        draw_tree(out, clue, a, b, reach, e_neu, e_opp, e_ass, w, total)
+
+
+def draw_tree(out: Path, clue: str, a: int, b: int, reach, e_neu, e_opp, e_ass, w, total: float) -> None:
+    """The ways a number-2 turn can end, as a tree: pick 1, then pick 2 after
+    an own word. Edges carry the conditional probability of the branch,
+    leaves the win probability after that ending (1 - V(b', a - n), 0 on
+    the assassin)."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    plt.rcParams.update({"font.family": "STIXGeneral", "mathtext.fontset": "stix", "font.size": 7.5})
+    fig, ax = plt.subplots(figsize=(3.1, 2.05))
+    ax.set_xlim(-0.15, 3.35)
+    ax.set_ylim(-0.75, 7.0)
+    ax.axis("off")
+    # Leaves top to bottom: own-own, own-neutral, own-opponent, own-assassin, neutral, opponent, assassin.
+    first = [("own", reach[1]), ("neutral", e_neu[0]), ("opponent", e_opp[0]), ("assassin", e_ass[0])]
+    second = [("own", reach[2]), ("neutral", e_neu[1]), ("opponent", e_opp[1]), ("assassin", e_ass[1])]
+    label = {"own": "ours", "neutral": "neutral", "opponent": "opponent", "assassin": "assassin"}
+
+    def value(n: int, role: str) -> float:
+        return 0.0 if role == "assassin" else (w["stop"][n] if role == "stop" else w[role][n])
+
+    x0, x1, x2, xv = 0.0, 0.95, 1.85, 2.55
+    leaf_y = [6, 5, 4, 3, 2, 1, 0]
+    y_own = np.mean(leaf_y[:4])
+    y_root = np.mean([y_own, *leaf_y[4:]])
+
+    def node(x, y, role, text):
+        ax.plot([x], [y], "o", ms=4.2, color=COLOR[role] if role in COLOR else "#555555", mec="white", mew=0.5,
+                zorder=3)
+        ax.text(x + 0.07, y + 0.18, text, fontsize=7, ha="left", va="bottom")
+
+    def edge(xa, ya, xb, yb, p):
+        ax.plot([xa, xb], [ya, yb], color="#999999", lw=0.6, zorder=1)
+        ax.text(xb - 0.07, yb - 0.16, f"{p:.3f}", fontsize=6.5, ha="right", va="top", color="#444444")
+
+    ax.plot([x0], [y_root], "s", ms=4.2, color="#555555", zorder=3)
+    ax.text(x0, y_root + 0.35, f"{clue.upper()} 2", fontsize=7.5, ha="left", va="bottom")
+    # pick 1
+    ys1 = [y_own, *leaf_y[4:]]
+    for (role, p), y in zip(first, ys1):
+        edge(x0, y_root, x1, y, p)
+        node(x1, y, role, label[role])
+    # pick 2, after an own word
+    p_own = reach[1]
+    for (role, p), y in zip(second, leaf_y[:4]):
+        edge(x1, y_own, x2, y, p / p_own)
+        node(x2, y, role, label[role])
+    # leaves: the win probability after each ending
+    leaves = [(2, "stop", leaf_y[0], x2), (1, "neutral", leaf_y[1], x2), (1, "opponent", leaf_y[2], x2),
+              (1, "assassin", leaf_y[3], x2), (0, "neutral", leaf_y[4], x1), (0, "opponent", leaf_y[5], x1),
+              (0, "assassin", leaf_y[6], x1)]
+    for n, role, y, x in leaves:
+        ax.plot([x + 0.06, xv - 0.05], [y, y], color="#CCCCCC", lw=0.5, ls=(0, (1, 1.5)), zorder=0)
+        if role == "assassin":
+            txt = r"$0$"
+        else:
+            bb = b - 1 if role == "opponent" else b
+            txt = rf"$1 - V({bb}, {a - n}) = {value(n, role):.2f}$"
+        ax.text(xv, y, txt, fontsize=7, ha="left", va="center")
+    ax.text(x1, 6.85, "pick 1", fontsize=6.5, ha="center", color="#666666")
+    ax.text(x2, 6.85, "pick 2", fontsize=6.5, ha="center", color="#666666")
+    ax.text(xv, 6.85, "win probability after", fontsize=6.5, ha="left", color="#666666")
+    ax.text(xv, -0.65, rf"$W = {total:.3f}$", fontsize=7.5, ha="left", va="center")
+    fig.tight_layout(pad=0.1)
+    fig.savefig(out)
+    print("wrote", out)
+
+
+def lead() -> None:
+    for label, name in ((GBT_LABEL, "fresh_split_listener"), (GBTW_LABEL, "gbt_win_value")):
+        numbers = defaultdict(list)
+        for _, lab, bjson, tjson in games(label):
+            me = seat(lab, name)
+            other = "B" if me == "A" else "A"
+            b = json.loads(bjson)
+            left = {"A": len(b["own"]), "B": len(b["opponent"])}
+            for t in json.loads(tjson):
+                if t["team"] == me:
+                    d = left[me] - left[other]          # > 0: we have more left, so we are behind
+                    key = ("behind 3+" if d >= 3 else "behind 1-2" if d >= 1 else "even" if d == 0
+                           else "ahead 1-2" if d >= -2 else "ahead 3+")
+                    numbers[key].append(t["number"])
+                o = "B" if t["team"] == "A" else "A"
+                for _, r in t["guesses"]:
+                    if r == "own":
+                        left[t["team"]] -= 1
+                    elif r == "opponent":
+                        left[o] -= 1
+        print(name)
+        for key in ("behind 3+", "behind 1-2", "even", "ahead 1-2", "ahead 3+"):
+            v = numbers[key]
+            print(f"  {key:10s} clues {len(v):4d}  mean number {np.mean(v):.2f}")
+
+
+def scan(out: Path, limit: int) -> None:
+    from codenames.board import Board, OpponentBoardView, Role, load_three_way_split
+    from codenames.similarity import SimilarityTensor
+    from codenames.spymasters.gbt_win_value import GbtWinValueSpymaster
+
+    class Both(GbtWinValueSpymaster):
+        """gbt_win_value that also keeps the expected reward of every clue it scores."""
+
+        def _clue_values(self, s_own, s_bad, roles, costs, max_k, s_out, words=None):
+            W, unit = super()._clue_values(s_own, s_bad, roles, costs, max_k, s_out, words=words)
+            g, p = self._gain_and_penalty(np.asarray(s_own, float), np.asarray(s_bad, float), costs, max_k,
+                                          s_out, words=words)
+            self._W, self._ER = np.asarray(W, float), np.asarray(g - p, float)
+            return W, unit
+
+    sm = Both(shortlist=10**9, sigma=SIGMA, max_rarity=10.0, gpu_trees=True, value_path=V_PATH)
+    sims = SimilarityTensor.load()
+    features = sm._listener_features
+
+    def recording(clue, *a, **k):          # the rows of _W/_ER, in order
+        f = features(clue, *a, **k)
+        if f is not None:
+            sm._order.append(clue)
+        return f
+
+    sm._listener_features = recording
+    test = load_three_way_split()["test"]
+    n = 0
+    with open(out, "w") as fh:
+        for seed, label, bjson, tjson in games(GBTW_LABEL):
+            me = seat(label, "gbt_win_value")
+            board = Board.generate(seed, vocabulary=test)
+            assert sorted(board.words_by_role(Role.OWN)) == sorted(json.loads(bjson)["own"])
+            for ti, t in enumerate(json.loads(tjson)):
+                view = board if me == "A" else OpponentBoardView(board)
+                a, b = view.remaining(Role.OWN), view.remaining(Role.OPPONENT)
+                if t["team"] == me and n < limit and abs(a - b) >= 2:
+                    sm._order = []
+                    t0 = time.time()
+                    best_n, scores, margin = sm._score_all_clues(view, sims)
+                    keep = np.array([sims.clue_index[c.lower()] for c in sm._order])
+                    er_scores = np.full_like(scores, -np.inf)
+                    er_n = best_n.copy()
+                    er_scores[keep] = sm._ER.max(1)
+                    er_n[keep] = sm._ER.argmax(1) + 1
+                    w_top = sm._first_stage._pick_top_clues(sims, view, best_n, scores, margin, 3)
+                    er_top = sm._first_stage._pick_top_clues(sims, view, er_n, er_scores, margin, 3)
+
+                    def vals(clue, k):
+                        r = sm._order.index(clue)
+                        return float(sm._W[r, k - 1]), float(sm._ER[r, k - 1])
+
+                    fh.write(json.dumps({"seed": seed, "label": label, "turn": ti, "a": a, "b": b,
+                                         "played": [t["clue"], t["number"]],
+                                         "W_top": [(c, k, *vals(c, k)) for c, k, _ in w_top],
+                                         "ER_top": [(c, k, *vals(c, k)) for c, k, _ in er_top],
+                                         "secs": round(time.time() - t0, 1)}) + "\n")
+                    fh.flush()
+                    n += 1
+                for w, _ in t["guesses"]:
+                    board.reveal(w)
+
+
+def main() -> None:
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    g = sub.add_parser("gaussian")
+    g.add_argument("--out", type=Path, required=True)
+    g.add_argument("--seed", type=int, default=33)
+    sub.add_parser("gbt")
+    tr = sub.add_parser("tree")
+    tr.add_argument("--seed", type=int, required=True)
+    tr.add_argument("--turn", type=int, required=True)
+    tr.add_argument("--clue", required=True)
+    tr.add_argument("--number", type=int, required=True)
+    tr.add_argument("--out", type=Path, help="draw the tree here (number 2 only)")
+    tr.add_argument("--seating", default="A=gbt_win_value", help="the label's seating part, up to the first comma")
+    sub.add_parser("lead")
+    sc = sub.add_parser("scan")
+    sc.add_argument("--out", type=Path, required=True)
+    sc.add_argument("--limit", type=int, default=120)
+    args = ap.parse_args()
+    if args.cmd == "gaussian":
+        gaussian(args.out, args.seed)
+    elif args.cmd == "gbt":
+        gbt()
+    elif args.cmd == "tree":
+        tree(args.seed, args.turn, args.clue, args.number, args.seating, args.out)
+    elif args.cmd == "lead":
+        lead()
+    else:
+        scan(args.out, args.limit)
+
+
+if __name__ == "__main__":
+    main()
