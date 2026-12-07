@@ -95,3 +95,18 @@ same boards: **+3.0 points [-2.0, +8.0]**.
 
 Thus against the paper's opponent the +1 model gains about the 1-3 points
 the gpt-oss matches suggested, again not separable from zero at 100 boards.
+
+**With the same +1 guesser on both teams** (2026-12-07, label
+`clearspot-vs-gbtw-bothplusone-gptoss-test-p1`, seeds 0-299 of the test words,
+both seatings, `clearplusone:order=rank` on gpt-oss for both teams; 34
+minutes, about $0.01). This isolates the planning: the earlier gpt-oss
+matches gave the +1 guesser to the history side only. **51.0% [48.7, 53.3]**
+against gbt_win_value; boards won both seatings 27, lost both 21 (p = 0.47).
+Mean k 2.56 against 2.66; own words per clue 1.92 against 1.91; assassin
+9.2% of its games against 9.8%. Its +1 taken 155 times (own 101, neutral 42,
+opponent 9, assassin 3): 57 at the end, 28 before the new clue's 2nd pick,
+70 before its 3rd.
+
+Thus, given a guesser that goes back, planning for it is worth about one
+point with gpt-oss, as the indirect comparison suggested (+0.8), and not
+separable from zero at 300 boards.
