@@ -8734,3 +8734,19 @@ SHARK in some order. `--tex` writes figures/history-board.tex for order 1
 (4x4 grid, wider cards so MERCURY fits at 11pt scriptsize, guessed words
 at 30% fill and grey text). The caption says the board has 16 words and
 gives the 10 of 10.
+
+## 2026-12-08 — Section 6.1 rewritten as assumptions
+
+The user asked for the history guesser (Section 6.1) to read as a list of
+assumptions: it goes back only to words missed on its previous turn (the
+memory lasts one turn, codenames/game.py); only to a word the LLM says the
+clue clearly points at; and it places the word by its rank for the earlier
+clue (RANK_SLOTS in codenames/guessers/clear_plus_one.py, now a table). The
+percentages behind the mapping were dropped. The user suggested "the mapping
+that performed best in accuracy"; what is true is that the mapping was set
+from accuracy rates (the +1 after the new picks right more often than it).
+Of the four placements tried, it had the highest win rate but not
+significantly, and its +1s were not the most often own
+(docs/versions/gbt_blind_spot_ranked_plus_one.md), so the text says only the
+former. Also corrected the user's footnote: 47.6% is the share of turns
+ending on a wrong guess with the rule, not the share of wrong +1s.
