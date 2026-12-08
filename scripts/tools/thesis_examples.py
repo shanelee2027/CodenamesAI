@@ -29,6 +29,15 @@ example figures and tables can be traced to this script.
     python scripts/tools/thesis_examples.py tree --seed 0 --turn 2 --clue point --number 2 [--seating A=sonnet_spymaster]
     python scripts/tools/thesis_examples.py lead
     python scripts/tools/thesis_examples.py scan --out cache/thesis_examples_scan.jsonl --limit 120
+    python scripts/tools/thesis_examples.py history --orders 10 [--tex PATH --order 0]
+
+- `history`: Section 6's board. The PLANETS / OCEAN position of
+  scripts/data/probe_obvious_history.py (scenario 0), on a 16-word board
+  of short words instead of 25. gpt-oss (low effort) is asked with and
+  without the game so far (the probe's `history` and `nohist` prompts), once
+  per word order; `--tex` writes the TikZ board for one order, with the five
+  words already guessed greyed out. Answers are stored in `turn_probe`
+  (prompt_version turn-v3-obvious-small), so a rerun costs nothing.
 """
 
 from __future__ import annotations
@@ -414,6 +423,101 @@ def scan(out: Path, limit: int) -> None:
                     board.reveal(w)
 
 
+# Section 6's small board: (word, role); the first five were guessed earlier.
+HISTORY_BOARD = [("Mars", "own"), ("Jupiter", "own"), ("Mercury", "neutral"), ("Table", "opponent"),
+                 ("Chair", "opponent"), ("Saturn", "own"), ("Whale", "own"), ("Shark", "own"), ("Comb", "own"),
+                 ("Lock", "opponent"), ("Box", "opponent"), ("Lamp", "opponent"), ("Rope", "neutral"),
+                 ("Card", "neutral"), ("Fence", "neutral"), ("Mail", "assassin")]
+TEX_COLOR = {"own": "cnred", "opponent": "cnblue", "neutral": "cnneutral", "assassin": "cnassassin"}
+
+
+def history_position(order: int) -> dict:
+    """The position in probe_obvious_history.build()'s format, words in the
+    order shown to the guesser (and drawn in the figure)."""
+    import random
+    roles = dict(HISTORY_BOARD)
+    words = list(roles)
+    random.Random(order).shuffle(words)
+    past = [{"team": "A", "clue": "planets", "number": 3,
+             "guesses": [["Mars", "own"], ["Jupiter", "own"], ["Mercury", "neutral"]]},
+            {"team": "B", "clue": "furniture", "number": 2, "guesses": [["Table", "own"], ["Chair", "own"]]}]
+    gone = {w for t in past for w, _ in t["guesses"]}
+    left = [w for w in words if w not in gone]
+    return {"team": "A", "clue": "ocean", "number": 2, "words": left, "all_words": words, "past": past,
+            "roles": {w: roles[w] for w in left}, "gone": gone, "all_roles": roles}
+
+
+def history(orders: int, tex: Path | None, order: int) -> None:
+    import sys
+    from concurrent.futures import ThreadPoolExecutor
+    sys.path.insert(0, str(ROOT / "scripts" / "data"))
+    import probe_history_guesser as H
+    import probe_history_rule as R
+    from codenames.guessers.openai_compat import OpenAICompatGuesser
+
+    low = OpenAICompatGuesser(H.MODEL, reasoning_effort="low")
+    store = H.Store(STORE, "turn-v3-obvious-small")
+    usage = {"calls": 0, "in": 0, "out": 0, "failed": 0, "length_stops": 0}
+    pos = [history_position(o) for o in range(orders)]
+    jobs = [(o, arm) for o in range(orders) for arm in ("history", "none")]
+
+    def run(job):
+        o, arm = job
+        prompt = H.prompt_for(pos[o], arm)
+        return job, R.ask(low, store, prompt, [{"role": "user", "content": prompt}], pos[o]["words"], 3, usage, False)
+
+    with ThreadPoolExecutor(8) as ex:
+        got = dict(ex.map(run, jobs))
+    print(f"new calls {usage['calls']} (failed {usage['failed']}), tokens in {usage['in']} out {usage['out']}, "
+          f"~${usage['in'] * 0.037e-6 + usage['out'] * 0.17e-6:.4f}")
+    for arm in ("history", "none"):
+        saturn = 0
+        for o in range(orders):
+            g = got[(o, arm)][0] if got[(o, arm)] else None
+            saturn += bool(g) and "Saturn" in g
+            print(f"  {arm:8s} order {o}: {g}")
+        print(f"  {arm}: Saturn guessed in {saturn} of {orders}")
+    if tex is None:
+        return
+    p = pos[order]
+    rows = []
+    for i, w in enumerate(p["all_words"]):
+        style = "0.3/black!40" if w in p["gone"] else "1/black"
+        rows.append(f"{w.upper()}/{TEX_COLOR[p['all_roles'][w]]}/{style}")
+    body = ",\n    ".join(", ".join(rows[i:i + 4]) for i in range(0, 16, 4))
+    answer = got[(order, "history")][0]
+    tex.write_text(HISTORY_TEX.replace("@ITEMS@", body).replace("@ORDER@", str(order))
+                   .replace("@ANSWER@", ", ".join(answer)))
+    print(f"wrote {tex} (order {order}; gpt-oss with history: {answer})")
+
+
+HISTORY_TEX = r"""% The board of the PLANETS / OCEAN example (fig:history-board), written by
+% scripts/tools/thesis_examples.py history --tex (word order @ORDER@) in the
+% CodenamesAI repo. 16 words; the five guessed before this turn are greyed out.
+% We are red. gpt-oss, shown the game so far, guessed: @ANSWER@.
+\definecolor{cnred}{RGB}{204,62,52}
+\definecolor{cnblue}{RGB}{46,104,186}
+\definecolor{cnneutral}{RGB}{222,201,158}
+\definecolor{cnassassin}{RGB}{38,38,38}
+\begin{figure}[t]
+\centering
+\begin{tikzpicture}[x=1.85cm, y=0.9cm]
+\foreach \word/\cardcolor/\fade/\ink [count=\i from 0] in {
+    @ITEMS@} {
+  \pgfmathtruncatemacro{\col}{mod(\i,4)}
+  \pgfmathtruncatemacro{\row}{\i/4}
+  \fill[fill=\cardcolor, fill opacity=\fade, rounded corners=3pt] (\col-0.47,-\row-0.4) rectangle (\col+0.47,-\row+0.4);
+  \draw[black!45, rounded corners=3pt, line width=0.4pt] (\col-0.47,-\row-0.4) rectangle (\col+0.47,-\row+0.4);
+  \fill[white, rounded corners=1.5pt] (\col-0.42,-\row-0.27) rectangle (\col+0.42,-\row+0.03);
+  \node[font=\scriptsize\sffamily\bfseries, text=\ink, inner sep=0pt] at (\col,-\row-0.12) {\word};
+}
+\end{tikzpicture}
+\caption{The board when our spymaster gives \emph{OCEAN}~2 in the example above, where we are red. The greyed-out words were guessed on earlier turns. For readability the board has 16 words instead of 25. gpt-oss guessed \textsc{whale} and \textsc{shark}, but not \textsc{saturn}, in each of 10 orderings of the words.}
+\label{fig:history-board}
+\end{figure}
+"""
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     sub = ap.add_subparsers(dest="cmd", required=True)
@@ -432,6 +536,10 @@ def main() -> None:
     sc = sub.add_parser("scan")
     sc.add_argument("--out", type=Path, required=True)
     sc.add_argument("--limit", type=int, default=120)
+    hi = sub.add_parser("history")
+    hi.add_argument("--orders", type=int, default=10)
+    hi.add_argument("--tex", type=Path)
+    hi.add_argument("--order", type=int, default=0)
     args = ap.parse_args()
     if args.cmd == "gaussian":
         gaussian(args.out, args.seed)
@@ -441,6 +549,8 @@ def main() -> None:
         tree(args.seed, args.turn, args.clue, args.number, args.seating, args.out)
     elif args.cmd == "lead":
         lead()
+    elif args.cmd == "history":
+        history(args.orders, args.tex, args.order)
     else:
         scan(args.out, args.limit)
 

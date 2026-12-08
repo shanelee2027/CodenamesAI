@@ -8712,3 +8712,25 @@ The user asked for more examples, formulas and diagrams; picked four of the sugg
 - **Section 6, figure (history-board.tex, earlier today).** The PLANETS/OCEAN probe board, 20 words.
 
 LaTeX is not installed here, so the matplotlib figures were checked as PNG renders and the TikZ/table code was not compiled; check in Overleaf.
+
+## 2026-12-08 — Section 6's board, resampled on 16 words
+
+The PLANETS / OCEAN board in Section 6 had 20 words (25 minus the five
+already guessed), and CALENDAR ran past its card's white box. The user asked
+for a smaller board, with the earlier guesses shown greyed out, and short
+words only.
+
+`scripts/tools/thesis_examples.py history` builds the same position
+(probe_obvious_history.py scenario 0) on a 16-word board: MARS, JUPITER,
+MERCURY, TABLE, CHAIR already guessed; SATURN, WHALE, SHARK, COMB ours; LOCK,
+BOX, LAMP theirs; ROPE, CARD, FENCE bystanders; MAIL the assassin. gpt-oss
+(low effort, the probe's prompts) was asked once per word order, 10 orders,
+with and without the game so far: 20 calls, ~$0.0004, stored in
+`turn_probe` under turn-v3-obvious-small.
+
+Expected: as on the 25-word boards, no going back. Result: SATURN guessed
+in 0 of 10 with the history and 0 of 10 without; every answer was WHALE and
+SHARK in some order. `--tex` writes figures/history-board.tex for order 1
+(4x4 grid, wider cards so MERCURY fits at 11pt scriptsize, guessed words
+at 30% fill and grey text). The caption says the board has 16 words and
+gives the 10 of 10.
