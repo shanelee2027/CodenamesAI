@@ -512,7 +512,7 @@ HISTORY_TEX = r"""% The board of the PLANETS / OCEAN example (fig:history-board)
   \node[font=\scriptsize\sffamily\bfseries, text=\ink, inner sep=0pt] at (\col,-\row-0.12) {\word};
 }
 \end{tikzpicture}
-\caption{The board when our spymaster gives \emph{OCEAN}~2 in the example above, where we are red. The greyed-out words were guessed on earlier turns. For readability the board has 16 words instead of 25. gpt-oss guessed \textsc{whale} and \textsc{shark}, but not \textsc{saturn}, in each of 10 orderings of the words.}
+\caption{The board at \emph{OCEAN}~2. We are red; greyed-out words were already guessed.}
 \label{fig:history-board}
 \end{figure}
 """
