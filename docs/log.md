@@ -8779,3 +8779,15 @@ figures/posterior-example.pdf (`posterior --out ... --seed 70 --turn 0`).
 The user had suggested simulating games with Claude as the guesser; the
 stored gpt-oss games already had clean cases, and the model is fitted to
 gpt-oss, so none were simulated.
+
+Follow-up, same day: the user found BEACH 2 too natural for the reader
+(POOL fits BEACH) and recalled an earlier example of theirs. Found in the
+session transcript: their playtest game, seed 881991103 (play page, online
+word list; history MICKEY 4, PHYSICS 4, INSECTS 3, TASTY 2, REIGN 2; the
+2026-12-03 entry). `thesis_examples.py playtest` rebuilds it and runs
+gbt_clear_spot_plus_one's clear-word model: TASTY 2 (Pie 5.24, Goat 2.58),
+picks Pie then China (-0.57): Goat prior 0.61 -> posterior 0.09. INSECTS 3
+(Ant 7.95, Worm 4.28, Bat 2.60), picks Ant, Worm, Virus (2.46): Bat 0.62 ->
+0.40. Figure figures/posterior-example.pdf now has both panels; 6.2's text
+uses them. The guesser here is the user, so there is no LLM clear-set answer
+to check against.

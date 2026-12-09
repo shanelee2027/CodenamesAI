@@ -515,6 +515,111 @@ def posterior(label: str, min_prior: float, max_post: float, show: int, only_rig
           f"{n_drop_right} of them not called clear by the guesser")
 
 
+# The user's playtest game (play page, seed 881991103, online word list):
+# (team, clue, number, guesses), the user guessing for both teams.
+PLAYTEST_SEED = 881991103
+PLAYTEST = [("A", "mickey", 4, ["Mouse", "Hollywood", "Goldilocks", "Rat"]),
+            ("B", "physics", 4, ["Laser", "Black hole", "Speedometer", "Helicopter"]),
+            ("A", "insects", 3, ["Ant", "Worm", "Virus"]),
+            ("B", "tasty", 2, ["Pie", "China"]),
+            ("A", "reign", 2, ["Boss", "Mexico"])]
+
+
+def playtest_turn(turn: int):
+    """The clear-word prior and posterior after one turn of the user's
+    playtest game (gbt_clear_spot_plus_one's model; no LLM answer exists)."""
+    from codenames.board import Board, OpponentBoardView
+    from codenames.similarity import SimilarityTensor
+    from codenames.spymasters.gbt_clear_spot_plus_one import CLEAR_A, CLEAR_B, clear_posterior
+    from codenames.spymasters.gbt_slip_recovery import gbt_scores
+    from codenames.spymasters.registry import spymaster_spec
+
+    sims = SimilarityTensor.load()
+    spelled = {w.lower(): w for w in sims.board_words}
+    online = [spelled[w.strip().lower()]                 # the play page's list (play_server.ONLINE_WORDS)
+              for w in (ROOT / "data" / "word_packs" / "codenames_online.txt").read_text().splitlines() if w.strip()]
+    board = Board.generate(seed=PLAYTEST_SEED, vocabulary=online)
+    for _, _, _, g in PLAYTEST[:turn]:
+        for w in g:
+            board.reveal(w)
+    team, clue, number, picks = PLAYTEST[turn]
+    view = board if team == "A" else OpponentBoardView(board)
+    start = [w for w in board.words if not board.is_revealed(w)]
+    cls, kw = spymaster_spec("gbt_clear_spot_plus_one")
+    sm = cls(**kw)
+    _, S = gbt_scores(sm, [clue], start, number, sims)
+    f = S[0]
+    prior = 1 / (1 + np.exp(-(CLEAR_A * f + CLEAR_B)))
+    w, sets = clear_posterior(f, [start.index(x) for x in picks], sm.pick_temperatures)
+    post = np.zeros(len(start))
+    for wt, cs in zip(w, sets):
+        for j in cs:
+            post[j] += wt
+    print(f"{clue.upper()} {number}, picks {picks}")
+    for j in np.argsort(-f)[:10]:
+        print(f"  {start[j]:12s} {view.role_of(start[j]).name.lower():9s} f {f[j]:5.2f}  prior {prior[j]:.2f}  "
+              f"post {post[j]:.2f}" + ("  picked" if start[j] in picks else ""))
+    return f"{clue.upper()} {number}", view, start, f, prior, post, picks
+
+
+def playtest(turns: list[int], out: Path | None) -> None:
+    got = [playtest_turn(t) for t in turns]
+    if out is not None:
+        draw_posterior_panels(out, got)
+
+
+def draw_posterior_panels(out: Path, panels: list, rows: int = 5) -> None:
+    """Section 6's figure: per clue, its top words by f, each unpicked word's
+    prior and posterior chance of being called clear, the picks in order."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+    from matplotlib.patches import Patch
+
+    plt.rcParams.update({"font.family": "STIXGeneral", "mathtext.fontset": "stix", "font.size": 8})
+    orders = []
+    for _, _, start, f, _, _, picks in panels:
+        order = list(np.argsort(-f)[:rows])
+        order += [start.index(w) for w in picks if start.index(w) not in order]
+        orders.append(sorted(order, key=lambda j: -f[j]))
+    heights = [len(o) for o in orders]
+    fig, axes = plt.subplots(len(panels), 1, figsize=(3.1, 0.26 * sum(heights) + 0.35 * len(panels) + 0.45),
+                             gridspec_kw={"height_ratios": heights}, sharex=True)
+    h = 0.36
+    for ax, (title, view, start, f, prior, post, picks), order in zip(np.atleast_1d(axes), panels, orders):
+        for r, j in enumerate(order):
+            y, w = -r, start[j]
+            ax.add_patch(plt.Rectangle((-0.40, y - 0.17), 0.035, 0.34, color=COLOR[view.role_of(w).name.lower()],
+                                       clip_on=False))
+            ax.text(-0.35, y, w.upper(), ha="left", va="center", fontsize=7.5)
+            ax.text(-0.02, y, f"{f[j]:.2f}", ha="right", va="center", fontsize=6.5, color="#666666")
+            if w in picks:
+                ax.text(0.02, y, f"picked {['1st', '2nd', '3rd', '4th'][picks.index(w)]}", ha="left", va="center",
+                        fontsize=7.5, style="italic", color="#444444")
+                continue
+            ax.barh(y + h / 2, prior[j], height=h, color="#BBBBBB", edgecolor="white", linewidth=0.5)
+            ax.barh(y - h / 2, post[j], height=h, color="#444444", edgecolor="white", linewidth=0.5)
+            if prior[j] >= 0.3:
+                ax.text(prior[j] + 0.015, y + h / 2, f"{prior[j]:.2f}", va="center", fontsize=6.5, color="#666666")
+                ax.text(post[j] + 0.015, y - h / 2, f"{post[j]:.2f}", va="center", fontsize=6.5, color="#222222")
+        ax.set_title(title, loc="left", fontsize=8, style="italic", x=-0.40, pad=3)
+        ax.set_xlim(0, 1)
+        ax.set_ylim(-len(order) + 0.45, 0.55)
+        ax.set_yticks([])
+        for side in ("top", "right", "left"):
+            ax.spines[side].set_visible(False)
+    axes = np.atleast_1d(axes)
+    axes[-1].legend(handles=[Patch(color="#BBBBBB", label="before the picks"),
+                            Patch(color="#444444", label="after the picks")],
+                   loc="upper right", frameon=False, fontsize=7, handlelength=1.2)
+    axes[-1].set_xlabel("probability the guesser calls the word clear")
+    fig.subplots_adjust(left=0.30, right=0.97, top=0.95, bottom=0.12, hspace=0.35)
+    fig.savefig(out)
+    fig.savefig(out.with_suffix(".png"), dpi=200)
+    print(f"wrote {out}")
+
+
 def draw_posterior(out: Path, t: dict, view, start: list[str], f, prior, post, picks: list[str], clear: set,
                    rows: int = 7) -> None:
     """Section 6's figure: the old clue's top words by f, each unpicked
@@ -687,6 +792,9 @@ def main() -> None:
     po.add_argument("--out", type=Path, help="draw the figure for --seed / --turn here")
     po.add_argument("--seed", type=int)
     po.add_argument("--turn", type=int)
+    pt = sub.add_parser("playtest")
+    pt.add_argument("--turns", type=int, nargs="+", default=[3, 2])
+    pt.add_argument("--out", type=Path)
     hi = sub.add_parser("history")
     hi.add_argument("--orders", type=int, default=10)
     hi.add_argument("--tex", type=Path)
@@ -703,6 +811,8 @@ def main() -> None:
     elif args.cmd == "posterior":
         posterior(args.label, args.min_prior, args.max_post, args.show, args.only_right,
                   (args.out, args.seed, args.turn) if args.out else None)
+    elif args.cmd == "playtest":
+        playtest(args.turns, args.out)
     elif args.cmd == "history":
         history(args.orders, args.tex, args.order)
     else:
