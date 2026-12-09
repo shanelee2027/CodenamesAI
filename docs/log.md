@@ -8836,3 +8836,4 @@ Gaussian is worse than uniform on later picks). Results now opens with these
 - Abstract now ends with "Our best spymaster wins 63.5% of its games against Claude Sonnet as the opposing spymaster."
 - Section 6 opening: "stationary policy" changed to "Markov policy", since the clue depends only on the current board.
 - Local build: 9 pages, no undefined references; the only overfull box is the existing 0.9pt one in the bibliography.
+- Abstract: "compare them by having them play against each other" changed to "play against Claude Sonnet as the opposing spymaster, with LLM guessers", because the main results are against Sonnet; the result sentence was shortened to "Our best spymaster wins 63.5% of these games."
