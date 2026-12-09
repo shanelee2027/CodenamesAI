@@ -8791,3 +8791,11 @@ picks Pie then China (-0.57): Goat prior 0.61 -> posterior 0.09. INSECTS 3
 0.40. Figure figures/posterior-example.pdf now has both panels; 6.2's text
 uses them. The guesser here is the user, so there is no LLM clear-set answer
 to check against.
+
+## 2026-12-09 — Section 6.3: use and accuracy of the history guess
+
+From docs/versions/gbt_clear_spot_plus_one.md and the stored games (our
+side only): gpt-oss head-to-head (600 games), +1 taken 155 times, own 101
+(65.2%); all other guesses own 3895 of 4758 (81.9%). Sonnet match (200
+games), +1 taken 66 times, own 45 (68.2%); other guesses 1304 of 1536
+(84.9%). Added to 6.3 as a paragraph after the two matches.
