@@ -8815,3 +8815,17 @@ spymaster's clue, board 84, turn 6): GREEN z -0.61, rank 11 of 13, P(first)
 1.5% Gaussian (200k draws) vs 78.5% GBT; Numberbatch's top three KISS, ANT,
 SALT. Sonnet guessed GREEN, then OLIVE (opponent). Label tab:london renamed
 tab:jealous.
+
+## 2026-12-09 — Section 4 Results: R² of both models
+
+Training Data defined McFadden's R² but no number was reported. `thesis_examples.py
+r2` scores both models on the same 10,850 choice events (gpt-oss's no-number
+rankings of the test words, 1,997 positions; cache/fresh_split_sets.pkl):
+GBT with its pick temperatures, reproducing the recorded 0.2019 / 0.5733
+exactly; Gaussian (sigma 1.5, online-normalized Numberbatch z), P(the chosen
+word has the largest perceived similarity among the words not yet picked)
+by quadrature, earlier picks not conditioned on. 95% bootstrap over boards:
+all picks Gaussian 0.052 [0.033, 0.069], GBT 0.202 [0.194, 0.210]; pick 1
+0.463 [0.432, 0.496] vs 0.573 [0.551, 0.596]; picks 2+ -0.041 vs 0.118 (the
+Gaussian is worse than uniform on later picks). Results now opens with these
+(rounded), then the JEALOUS table, then the Sonnet match.

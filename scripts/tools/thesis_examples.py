@@ -269,6 +269,75 @@ def gbt_scan(min_rank: int, limit: int) -> None:
               f"P gauss {r[7]:.3f} gbt {r[8]:.3f}  nb top {r[9]}  guesses {r[10]}  seed {r[11]} turn {r[12]} {r[13]}")
 
 
+def r2(part: str = "plain test", draws_grid: int = 400) -> None:
+    """Section 4's accuracy: McFadden's R^2 of the Gaussian model (sigma 1.5,
+    Numberbatch z with the online normalization) and of the GBT (with its
+    pick temperatures) on the same choice events: gpt-oss's rankings of the
+    test words (cache/fresh_split_sets.pkl, as train_fresh_split_listener.py
+    scores them). Each choice is the chosen word against the words not yet
+    picked; for the Gaussian, P(x has the largest perceived similarity among
+    them), by quadrature (earlier picks are not conditioned on, as in (1))."""
+    import pickle
+
+    import lightgbm as lgb
+    from scipy.stats import norm
+    from codenames.clue_stats import ClueStats
+    from codenames.listener_features import booster_columns
+    from codenames.similarity import SimilarityTensor
+    from codenames.spymasters.fresh_split_listener import PICK_TEMPERATURES
+
+    positions = pickle.loads((ROOT / "cache" / "fresh_split_sets.pkl").read_bytes())[part]
+    booster = lgb.Booster(model_file=str(ROOT / "cache" / "listener_gbt_fresh_split.txt"))
+    cols = booster_columns(booster)
+    sims = SimilarityTensor.load()
+    stats = ClueStats.load(stem="clue_stats_online")
+    si, nb = stats.space_index("numberbatch"), sims.spaces.index("numberbatch")
+    t = np.linspace(-8, 16, draws_grid)
+    dt = t[1] - t[0]
+    rows = []                                   # (pick, log P gauss, log P gbt, log uniform, seed)
+    skipped = 0
+    for p in positions:
+        clue = p["clue"].lower()
+        if clue not in sims.clue_index:
+            skipped += 1
+            continue
+        ci = sims.clue_index[clue]
+        raw = np.array([float(sims.tensor[ci, sims.board_index[w.lower()], nb]) for w in p["words"]])
+        z = (raw - stats.mean[ci, si]) / stats.std[ci, si]
+        f = booster.predict(p["x"][:, cols], raw_score=True)
+        taken: list[int] = []
+        for j in range(min(p["k"], p["n"] - 1)):
+            keep = [r for r in range(p["n"]) if r not in taken]
+            g = p["targets"][j]
+            tau = PICK_TEMPERATURES[min(j, len(PICK_TEMPERATURES) - 1)]
+            fk = f[keep] / tau
+            lp_gbt = fk[keep.index(g)] - (fk.max() + np.log(np.exp(fk - fk.max()).sum()))
+            zk = z[keep]
+            cdf = norm.cdf((t[:, None] - zk[None, :]) / SIGMA)
+            pdf = norm.pdf((t - z[g]) / SIGMA) / SIGMA
+            others = np.prod(np.delete(cdf, keep.index(g), axis=1), axis=1)
+            lp_g = np.log(max(float((pdf * others).sum() * dt), 1e-12))
+            rows.append((j + 1, lp_g, lp_gbt, -np.log(len(keep)), p["seed"]))
+            taken.append(g)
+    a = np.array(rows)
+    pick, lg, lf, lu, seed = a.T
+    _, bid = np.unique(seed, return_inverse=True)
+    n_b = bid.max() + 1
+    rng = np.random.default_rng(0)
+    counts = np.stack([np.bincount(d, minlength=n_b) for d in rng.integers(0, n_b, (2000, n_b))])
+    print(f"{part}: {len(positions) - skipped} positions ({skipped} clues not in the tensor), {len(a)} choice events, "
+          f"{n_b} boards")
+    for name, m in (("all picks", np.ones(len(a), bool)), ("pick 1", pick == 1), ("picks 2+", pick >= 2)):
+        den = counts @ np.bincount(bid, np.where(m, lu, 0.0), minlength=n_b)
+        out = []
+        for model, lp in (("Gaussian", lg), ("GBT", lf)):
+            est = 1 - lp[m].sum() / lu[m].sum()
+            boot = 1 - (counts @ np.bincount(bid, np.where(m, lp, 0.0), minlength=n_b)) / den
+            lo, hi = np.percentile(boot, [2.5, 97.5])
+            out.append(f"{model} {est:.4f} [{lo:.4f}, {hi:.4f}]")
+        print(f"  {name:10s} ({int(m.sum())} events): " + "; ".join(out))
+
+
 # --- Section 5 -------------------------------------------------------------
 
 def tree(seed: int, turn: int, clue: str, number: int, seating: str, out: Path | None = None) -> None:
@@ -833,6 +902,7 @@ def main() -> None:
     gb.add_argument("--turn", type=int, default=6)
     gb.add_argument("--seating", default="A=fresh_split_listener")
     gb.add_argument("--label", default=GBT_LABEL)
+    sub.add_parser("r2")
     gs = sub.add_parser("gbt-scan")
     gs.add_argument("--min-rank", type=int, default=4)
     gs.add_argument("--limit", type=int, default=150)
@@ -868,6 +938,8 @@ def main() -> None:
         gaussian(args.out, args.seed)
     elif args.cmd == "gbt":
         gbt(args.seed, args.turn, args.seating, args.label)
+    elif args.cmd == "r2":
+        r2()
     elif args.cmd == "gbt-scan":
         gbt_scan(args.min_rank, args.limit)
     elif args.cmd == "tree":
