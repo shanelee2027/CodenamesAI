@@ -8829,3 +8829,10 @@ all picks Gaussian 0.052 [0.033, 0.069], GBT 0.202 [0.194, 0.210]; pick 1
 0.463 [0.432, 0.496] vs 0.573 [0.551, 0.596]; picks 2+ -0.041 vs 0.118 (the
 Gaussian is worse than uniform on later picks). Results now opens with these
 (rounded), then the JEALOUS table, then the Sonnet match.
+
+## 2026-12-08 — Thesis: conclusion, abstract result, Markov wording
+
+- Added Section 7 (Conclusion): one paragraph and a summary table (tab:summary) of the win rate against Sonnet as the opposing spymaster, with Sonnet guessing. The rows are Gaussian 34.0 [28.0, 40.0], GBT 49.0 [42.5, 55.5], policy iteration 60.5 [54.0, 67.0] and history 63.5 [57.5, 69.5]. The Gaussian row used boards from all 800 words (sonnet-match-800-legal2), so it carries a footnote; the other three rows share the same test-word boards. The text states that the history gain is not significant and that human guessers are untested.
+- Abstract now ends with "Our best spymaster wins 63.5% of its games against Claude Sonnet as the opposing spymaster."
+- Section 6 opening: "stationary policy" changed to "Markov policy", since the clue depends only on the current board.
+- Local build: 9 pages, no undefined references; the only overfull box is the existing 0.9pt one in the bibliography.
