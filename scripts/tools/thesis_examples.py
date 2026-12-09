@@ -423,6 +423,148 @@ def scan(out: Path, limit: int) -> None:
                     board.reveal(w)
 
 
+# --- Section 6 -------------------------------------------------------------
+
+HISTORY_LABEL = "clearspot-full-vs-sonnet-test-p1"
+
+
+def posterior(label: str, min_prior: float, max_post: float, show: int, only_right: bool = False,
+              fig: tuple | None = None) -> None:
+    """On the history spymaster's turns that ended on a wrong guess, each
+    unpicked word's prior chance of being called clear, sigmoid(a f + b),
+    and its posterior given the picks (clear_posterior), next to what the
+    guesser actually called clear (the stored relatedness answer). Prints
+    the words whose chance fell from >= min_prior to <= max_post."""
+    from codenames.board import Board, OpponentBoardView, Role, load_three_way_split
+    from codenames.similarity import SimilarityTensor
+    from codenames.spymasters.gbt_clear_spot_plus_one import CLEAR_A, CLEAR_B, clear_posterior
+    from codenames.spymasters.gbt_slip_recovery import gbt_scores
+    from codenames.spymasters.registry import spymaster_spec
+
+    name = "gbt_clear_spot_plus_one"
+    cls, kw = spymaster_spec(name)
+    sm = cls(**kw)
+    sims = SimilarityTensor.load()
+    db = sqlite3.connect(f"file:{STORE}?mode=ro", uri=True)
+    answers = defaultdict(list)
+    model = "claude-sonnet-5-5+effort=medium" if "sonnet" in label else "deepinfra/openai/gpt-oss-120b+effort=low"
+    for clue, cands, guess in db.execute("select clue, candidates, guess from relatedness where model = ?", (model,)):
+        answers[clue].append((frozenset(json.loads(cands)), set(json.loads(guess))))
+    test = load_three_way_split()["test"]
+    n_turns = n_drop = n_drop_right = 0
+    calib = []
+    for seed, lab, _, turns_json in games(label):
+        us = seat(lab, name)
+        board = Board.generate(seed, vocabulary=test)
+        view = board if us == "A" else OpponentBoardView(board)
+        turns = json.loads(turns_json)
+        missed_before = False
+        for i, t in enumerate(turns):
+            start = [w for w in board.words if not board.is_revealed(w)]
+            if t["team"] == us:
+                g = t["guesses"]
+                ended_wrong = bool(g) and view.role_of(g[-1][0]) in (Role.NEUTRAL, Role.OPPONENT)
+                if ended_wrong and not missed_before and t["clue"]:
+                    keep, S = gbt_scores(sm, [t["clue"]], start, int(t["number"]), sims)
+                    said = [c for c in answers.get(t["clue"], []) if c[0] == frozenset(start)]
+                    if keep and said:
+                        n_turns += 1
+                        f = S[0]
+                        picked = [start.index(w) for w, _ in g]
+                        prior = 1 / (1 + np.exp(-(CLEAR_A * f + CLEAR_B)))
+                        w, sets = clear_posterior(f, picked, sm.pick_temperatures)
+                        post = np.zeros(len(start))
+                        for wt, cs in zip(w, sets):
+                            for j in cs:
+                                post[j] += wt
+                        clear = said[0][1]
+                        order = np.argsort(-f)
+                        if fig is not None and (seed, i) == fig[1:]:
+                            draw_posterior(fig[0], t, view, start, f, prior, post, [w for w, _ in g], clear)
+                        for j in order[:10]:
+                            if j not in picked and start[j] in [x for x in start if not board.is_revealed(x)]:
+                                calib.append((prior[j], post[j], start[j] in clear))
+                        for j in order:
+                            if j in picked or prior[j] < min_prior or post[j] > max_post:
+                                continue
+                            n_drop += 1
+                            n_drop_right += start[j] not in clear
+                            if show and (not only_right or start[j] not in clear):
+                                show -= 1
+                                print(f"\nseed {seed} turn {i}: {t['clue'].upper()} {t['number']}, picks "
+                                      + ", ".join(f"{w} ({view.role_of(w).name.lower()})" for w, _ in g)
+                                      + f"; guesser called clear: {sorted(clear)}")
+                                for r, jj in enumerate(order[:8]):
+                                    mark = "picked" if jj in picked else ""
+                                    print(f"  {r + 1}. {start[jj]:12s} {view.role_of(start[jj]).name.lower():9s} "
+                                          f"f {f[jj]:5.2f}  prior {prior[jj]:.2f}  post {post[jj]:.2f}  "
+                                          f"{'clear' if start[jj] in clear else '':5s} {mark}")
+            missed_before = (t["team"] == us and bool(t["guesses"])
+                             and view.role_of(t["guesses"][-1][0]) in (Role.NEUTRAL, Role.OPPONENT)) if t["team"] == us else missed_before
+            for wd, _ in t["guesses"]:
+                board.reveal(wd)
+    c = np.array(calib, dtype=float)
+    edges = [0, 0.1, 0.2, 0.4, 0.6, 0.8, 1.0001]
+    for col, nm in ((0, "prior"), (1, "posterior")):
+        print(f"{nm}: " + "  ".join(
+            f"[{lo:.1f},{hi:.1f}) n={int(m.sum())} mean {c[m, col].mean():.2f} clear {c[m, 2].mean():.2f}"
+            for lo, hi in zip(edges, edges[1:]) if (m := (c[:, col] >= lo) & (c[:, col] < hi)).any()))
+    ll = lambda q: np.mean(c[:, 2] * np.log(np.clip(q, 1e-6, 1)) + (1 - c[:, 2]) * np.log(np.clip(1 - q, 1e-6, 1)))
+    print(f"mean log-likelihood of the clear labels: prior {ll(c[:, 0]):.3f}, posterior {ll(c[:, 1]):.3f}")
+    print(f"\n{n_turns} turns; {n_drop} words fell from prior >= {min_prior} to posterior <= {max_post}, "
+          f"{n_drop_right} of them not called clear by the guesser")
+
+
+def draw_posterior(out: Path, t: dict, view, start: list[str], f, prior, post, picks: list[str], clear: set,
+                   rows: int = 7) -> None:
+    """Section 6's figure: the old clue's top words by f, each unpicked
+    word's prior and posterior chance of being called clear, the picks
+    marked in order."""
+    import matplotlib
+
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    plt.rcParams.update({"font.family": "STIXGeneral", "mathtext.fontset": "stix", "font.size": 8})
+    order = [j for j in np.argsort(-f)][:rows]
+    for w in picks:                              # every pick shown, even below the top rows
+        j = start.index(w)
+        if j not in order:
+            order.append(j)
+    order = sorted(order, key=lambda j: -f[j])
+    fig, ax = plt.subplots(figsize=(3.1, 0.3 * len(order) + 0.55))
+    h = 0.36
+    for r, j in enumerate(order):
+        y = -r
+        w = start[j]
+        role = view.role_of(w).name.lower()
+        ax.add_patch(plt.Rectangle((-0.36, y - 0.17), 0.04, 0.34, color=COLOR[role], clip_on=False))
+        ax.text(-0.3, y, w.upper(), ha="left", va="center", fontsize=7.5)
+        if w in picks:
+            n = picks.index(w) + 1
+            ax.text(0.02, y, f"picked {['1st', '2nd', '3rd', '4th'][n - 1]}", ha="left", va="center",
+                    fontsize=7.5, style="italic", color="#444444")
+            continue
+        ax.barh(y + h / 2, prior[j], height=h, color="#BBBBBB", edgecolor="white", linewidth=0.5)
+        ax.barh(y - h / 2, post[j], height=h, color="#444444", edgecolor="white", linewidth=0.5)
+        if prior[j] >= 0.3:
+            ax.text(prior[j] + 0.015, y + h / 2, f"{prior[j]:.2f}", va="center", fontsize=6.5, color="#666666")
+            ax.text(post[j] + 0.015, y - h / 2, f"{post[j]:.2f}", va="center", fontsize=6.5, color="#222222")
+    ax.set_xlim(0, 1)
+    ax.set_ylim(-len(order) + 0.45, 0.6)
+    ax.set_yticks([])
+    ax.set_xlabel("probability the guesser calls the word clear")
+    for side in ("top", "right", "left"):
+        ax.spines[side].set_visible(False)
+    from matplotlib.patches import Patch
+    ax.legend(handles=[Patch(color="#BBBBBB", label="before the picks"), Patch(color="#444444", label="after the picks")],
+              loc="upper right", frameon=False, fontsize=7, handlelength=1.2)
+    fig.subplots_adjust(left=0.27, right=0.97, top=0.97, bottom=0.62 / (0.3 * len(order) + 0.55))
+    fig.savefig(out)
+    fig.savefig(out.with_suffix(".png"), dpi=200)
+    print(f"wrote {out}: {t['clue']} {t['number']}, picks {picks}, guesser's clear words {sorted(clear)}")
+
+
 # Section 6's small board: (word, role); the first five were guessed earlier.
 HISTORY_BOARD = [("Mars", "own"), ("Jupiter", "own"), ("Mercury", "neutral"), ("Table", "opponent"),
                  ("Chair", "opponent"), ("Saturn", "own"), ("Whale", "own"), ("Shark", "own"), ("Comb", "own"),
@@ -536,6 +678,15 @@ def main() -> None:
     sc = sub.add_parser("scan")
     sc.add_argument("--out", type=Path, required=True)
     sc.add_argument("--limit", type=int, default=120)
+    po = sub.add_parser("posterior")
+    po.add_argument("--label", default=HISTORY_LABEL)
+    po.add_argument("--min-prior", type=float, default=0.5)
+    po.add_argument("--max-post", type=float, default=0.2)
+    po.add_argument("--show", type=int, default=10)
+    po.add_argument("--only-right", action="store_true", help="show only drops the guesser's answer agrees with")
+    po.add_argument("--out", type=Path, help="draw the figure for --seed / --turn here")
+    po.add_argument("--seed", type=int)
+    po.add_argument("--turn", type=int)
     hi = sub.add_parser("history")
     hi.add_argument("--orders", type=int, default=10)
     hi.add_argument("--tex", type=Path)
@@ -549,6 +700,9 @@ def main() -> None:
         tree(args.seed, args.turn, args.clue, args.number, args.seating, args.out)
     elif args.cmd == "lead":
         lead()
+    elif args.cmd == "posterior":
+        posterior(args.label, args.min_prior, args.max_post, args.show, args.only_right,
+                  (args.out, args.seed, args.turn) if args.out else None)
     elif args.cmd == "history":
         history(args.orders, args.tex, args.order)
     else:

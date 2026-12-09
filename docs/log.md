@@ -8750,3 +8750,32 @@ significantly, and its +1s were not the most often own
 (docs/versions/gbt_blind_spot_ranked_plus_one.md), so the text says only the
 former. Also corrected the user's footnote: 47.6% is the share of turns
 ending on a wrong guess with the rule, not the share of wrong +1s.
+
+## 2026-12-08 — Section 6.2 example: the clear-word posterior
+
+The user asked for an example in 6.2 where the GBT thought a word obvious,
+the guesser did something else, and the posterior adjusts.
+`scripts/tools/thesis_examples.py posterior` replays the history
+spymaster's games and, on each of its turns that ended on a wrong guess
+(no +1 that turn), compares each unpicked top-10 word's prior
+sigmoid(a f + b), its posterior from clear_posterior, and the guesser's
+stored relatedness answer.
+
+Calibration (unpicked words, after a miss):
+- gpt-oss head-to-head (530 turns): prior 0.8-1.0 (mean 0.90) -> called
+  clear 58%; posterior 0.1-0.2 (mean 0.14) -> 21%. The picks carry the
+  information the posterior uses, but it overshoots. Mean log-likelihood of
+  the clear labels: prior -0.282, posterior -0.275.
+- Sonnet match (150 turns): posterior worse than prior (-0.330 vs -0.271);
+  Sonnet often calls a word clear after picking past it (CAVE prior 0.99,
+  posterior 0.11, called clear).
+- Words falling from prior >= 0.75 to posterior <= 0.2: gpt-oss agreed (not
+  clear) 52 of 101; Sonnet 8 of 34.
+
+Example used: gpt-oss game, seed 70 turn 0, our BEACH 2: GBT order SHELL,
+POOL (prior 0.86), ...; gpt-oss picked SHELL then FLY (neutral, f -0.53);
+POOL's posterior 0.12; gpt-oss's clear words: SHELL only. Figure
+figures/posterior-example.pdf (`posterior --out ... --seed 70 --turn 0`).
+The user had suggested simulating games with Claude as the guesser; the
+stored gpt-oss games already had clean cases, and the model is fitted to
+gpt-oss, so none were simulated.
