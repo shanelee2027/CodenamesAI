@@ -8799,3 +8799,19 @@ side only): gpt-oss head-to-head (600 games), +1 taken 155 times, own 101
 (65.2%); all other guesses own 3895 of 4758 (81.9%). Sonnet match (200
 games), +1 taken 66 times, own 45 (68.2%); other guesses 1304 of 1536
 (84.9%). Added to 6.3 as a paragraph after the two matches.
+
+## 2026-12-09 — Section 4 example: JEALOUS 2 instead of LONDON 2
+
+The user found FOG for LONDON unconvincing to a reader. `thesis_examples.py
+gbt-scan` lists the clues of both GBT-vs-Sonnet matches where Sonnet's first
+guess is the GBT's top word but Numberbatch's 4th or lower (62 clues whose
+clue is in the tensor). Readable ones: JEALOUS -> GREEN (Numberbatch 11/13,
+Gaussian 1.6%, GBT 78.5%), STRETCH -> LIMOUSINE (8/20, 2.2% / 73.0%), GHOST
+-> SHEET (7/18), CAPTAIN -> HOOK (8/17), CANADA -> LEAF (6/14), SAND ->
+CASTLE (4/18). FLY for ZIPPER (the user's suggestion; the 2026-09 polysemy
+note) is in no stored game; on test board 1 Numberbatch already ranks FLY
+2nd (Gaussian 22%, GBT 67%), so it shows less. Chosen: JEALOUS 2 (our GBT
+spymaster's clue, board 84, turn 6): GREEN z -0.61, rank 11 of 13, P(first)
+1.5% Gaussian (200k draws) vs 78.5% GBT; Numberbatch's top three KISS, ANT,
+SALT. Sonnet guessed GREEN, then OLIVE (opponent). Label tab:london renamed
+tab:jealous.

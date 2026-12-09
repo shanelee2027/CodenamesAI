@@ -8,11 +8,16 @@ example figures and tables can be traced to this script.
   Sonnet match (`sonnet-match-800-legal2`, it moves first), DRANK 2: each
   word's standardized Numberbatch similarity, with the N(s, sigma^2) the
   model puts around it, and the expected reward of each number.
-- `gbt`: Section 4's table. LONDON 2, given by Sonnet as the opposing
-  spymaster (team B; ours, the policy-iteration spymaster, is team A) on board 31 of `gbtw-full-vs-sonnet-test-p1` (turn 5), Sonnet
-  guessing: per word, the Numberbatch z and its rank, the Gaussian model's
-  probability of being picked first (sigma 1.5, Monte Carlo), and the GBT's
-  (softmax of f / tau_1).
+- `gbt`: Section 4's table. JEALOUS 2, given by our GBT spymaster
+  (fresh_split_listener, team A) on board 84 of `gbt-full-vs-sonnet-test-p1`
+  (turn 6), Sonnet guessing: per word, the Numberbatch z and its rank, the
+  Gaussian model's probability of being picked first (sigma 1.5, Monte
+  Carlo), and the GBT's (softmax of f / tau_1). (Was LONDON 2, board 31 of
+  the gbtw match, turn 5: `--seed 31 --turn 5 --seating A=gbt_win_value
+  --label gbtw-full-vs-sonnet-test-p1`.)
+- `gbt-scan`: candidates for that table: every clue of both GBT-vs-Sonnet
+  matches whose first guess is the GBT's top word but Numberbatch's 4th or
+  lower.
 - `tree`: Section 5's figure. For one position and one clue, the probability
   of each way the turn can end under the GBT (with its per-pick
   temperatures) and the win probability after it from V_4, which sum to
@@ -178,12 +183,12 @@ def gaussian(out: Path, seed: int = 33) -> None:
 
 # --- Section 4 -------------------------------------------------------------
 
-def gbt(seed: int = 31, turn: int = 5, seating: str = "A=gbt_win_value") -> None:
+def gbt(seed: int = 84, turn: int = 6, seating: str = "A=fresh_split_listener", label: str = GBT_LABEL) -> None:
     from codenames.clue_stats import ClueStats
     from codenames.similarity import SimilarityTensor
     from codenames.spymasters.fresh_split_listener import PICK_TEMPERATURES, FreshSplitListenerSpymaster
 
-    view, t = test_position(seed, f"{GBTW_LABEL}|{seating}", turn)
+    view, t = test_position(seed, f"{label}|{seating}", turn)
     sm = FreshSplitListenerSpymaster(shortlist=1000, sigma=SIGMA, max_rarity=10.0)
     sims = SimilarityTensor.load()
     stats = ClueStats.load(stem="clue_stats_online")
@@ -210,6 +215,58 @@ def gbt(seed: int = 31, turn: int = 5, seating: str = "A=gbt_win_value") -> None
     top = sorted(set(np.argsort(-z)[:4]) | {int(np.argmax(f))})      # the table's rows
     rest = [i for i in range(len(words)) if i not in top]
     print(f"  the other {len(rest)} words: P_gauss={p_gauss[rest].sum():.5f} P_gbt={p_gbt[rest].sum():.5f}")
+
+
+def gbt_scan(min_rank: int, limit: int) -> None:
+    """Every clue of the two GBT-vs-Sonnet test matches (either team's) where
+    Sonnet's first guess is the GBT's top word but Numberbatch ranks it
+    `min_rank` or lower: clue, first guess, its Numberbatch rank, and each
+    model's P(first). For choosing Section 4's example by eye."""
+    from codenames.board import Board, OpponentBoardView, load_three_way_split
+    from codenames.clue_stats import ClueStats
+    from codenames.similarity import SimilarityTensor
+    from codenames.spymasters.fresh_split_listener import PICK_TEMPERATURES, FreshSplitListenerSpymaster
+
+    sm = FreshSplitListenerSpymaster(shortlist=1000, sigma=SIGMA, max_rarity=10.0)
+    sims = SimilarityTensor.load()
+    stats = ClueStats.load(stem="clue_stats_online")
+    si = stats.space_index("numberbatch")
+    test = load_three_way_split()["test"]
+    rng = np.random.default_rng(0)
+    out = []
+    for label in (GBT_LABEL, GBTW_LABEL):
+        for seed, lab, _, turns_json in games(label):
+            board = Board.generate(seed, vocabulary=test)
+            for i, t in enumerate(json.loads(turns_json)):
+                if t["clue"] and t["guesses"] and t["clue"].lower() in sims.clue_index:
+                    view = board if t["team"] == "A" else OpponentBoardView(board)
+                    L = sm.listen(view, t["clue"], sims)
+                    if L is not None and L.get("words"):
+                        words, f = L["words"], np.asarray(L["scores"])
+                        first = t["guesses"][0][0]
+                        if first in words and int(np.argmax(f)) == words.index(first):
+                            ci = sims.clue_index[t["clue"].lower()]
+                            raw = np.array([float(sims.tensor[ci, sims.board_index[w.lower()],
+                                                              sims.spaces.index("numberbatch")]) for w in words])
+                            z = (raw - stats.mean[ci, si]) / stats.std[ci, si]
+                            j = words.index(first)
+                            rank = int((z > z[j]).sum()) + 1
+                            if rank >= min_rank:
+                                pg = np.bincount(np.argmax(z[None, :] + rng.normal(0, SIGMA, (20000, len(z))), 1),
+                                                 minlength=len(z))[j] / 20000
+                                pf = np.exp(f / PICK_TEMPERATURES[0])
+                                pf = pf[j] / pf.sum()
+                                zi = list(np.array(words)[np.argsort(-z)][:3])
+                                out.append((pf / max(pg, 1e-4), t["clue"], t["number"], first,
+                                            view.role_of(first).name.lower(), rank, len(words), pg, pf, zi,
+                                            [g for g, _ in t["guesses"]], seed, i, lab.split("|")[1][:30]))
+                for w, _ in t["guesses"]:
+                    board.reveal(w)
+    out.sort(key=lambda r: -r[0])
+    print(f"{len(out)} clues")
+    for r in out[:limit]:
+        print(f"{r[1].upper():12s} {r[2]}  first {r[3]:11s} ({r[4]:8s}) nb rank {r[5]:2d}/{r[6]:2d}  "
+              f"P gauss {r[7]:.3f} gbt {r[8]:.3f}  nb top {r[9]}  guesses {r[10]}  seed {r[11]} turn {r[12]} {r[13]}")
 
 
 # --- Section 5 -------------------------------------------------------------
@@ -771,7 +828,14 @@ def main() -> None:
     g = sub.add_parser("gaussian")
     g.add_argument("--out", type=Path, required=True)
     g.add_argument("--seed", type=int, default=33)
-    sub.add_parser("gbt")
+    gb = sub.add_parser("gbt")
+    gb.add_argument("--seed", type=int, default=84)
+    gb.add_argument("--turn", type=int, default=6)
+    gb.add_argument("--seating", default="A=fresh_split_listener")
+    gb.add_argument("--label", default=GBT_LABEL)
+    gs = sub.add_parser("gbt-scan")
+    gs.add_argument("--min-rank", type=int, default=4)
+    gs.add_argument("--limit", type=int, default=150)
     tr = sub.add_parser("tree")
     tr.add_argument("--seed", type=int, required=True)
     tr.add_argument("--turn", type=int, required=True)
@@ -803,7 +867,9 @@ def main() -> None:
     if args.cmd == "gaussian":
         gaussian(args.out, args.seed)
     elif args.cmd == "gbt":
-        gbt()
+        gbt(args.seed, args.turn, args.seating, args.label)
+    elif args.cmd == "gbt-scan":
+        gbt_scan(args.min_rank, args.limit)
     elif args.cmd == "tree":
         tree(args.seed, args.turn, args.clue, args.number, args.seating, args.out)
     elif args.cmd == "lead":
