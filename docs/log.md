@@ -8858,3 +8858,4 @@ The advisor asked for more background for readers who don't know GBTs or policy 
   - Sec 6: "Our model is currently a Markov policy" → "Our spymaster". "current game state" → "board state". "the spymaster from Section 5 won 60.5%" → "wins", matching the present-tense results.
   - History-board caption: "greyed-out" → "grayed-out", matching "Gray values" in Table 5. The thesis_examples.py caption template was updated to the user's current caption, so regenerating doesn't revert it.
   - Team references were already consistent: "our team", "opposing team", "opponent", and "Sonnet as the opposing spymaster".
+- Intro rules, Turns item: the clue-format sentence now also says board words are written in small capitals (example WHALE, from the Figure 1 board).
