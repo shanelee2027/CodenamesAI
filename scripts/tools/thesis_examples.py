@@ -885,7 +885,7 @@ HISTORY_TEX = r"""% The board of the PLANETS / OCEAN example (fig:history-board)
   \node[font=\scriptsize\sffamily\bfseries, text=\ink, inner sep=0pt] at (\col,-\row-0.12) {\word};
 }
 \end{tikzpicture}
-\caption{The board at \emph{OCEAN}~2. We are red; greyed-out words were already guessed.}
+\caption{Example board for experimenting with LLM behavior around game history; grayed-out words were previously guessed.}
 \label{fig:history-board}
 \end{figure}
 """
