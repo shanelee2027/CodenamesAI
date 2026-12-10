@@ -8837,3 +8837,13 @@ Gaussian is worse than uniform on later picks). Results now opens with these
 - Section 6 opening: "stationary policy" changed to "Markov policy", since the clue depends only on the current board.
 - Local build: 9 pages, no undefined references; the only overfull box is the existing 0.9pt one in the bibliography.
 - Abstract: "compare them by having them play against each other" changed to "play against Claude Sonnet as the opposing spymaster, with LLM guessers", because the main results are against Sonnet; the result sentence was shortened to "Our best spymaster wins 63.5% of these games."
+
+## 2026-12-10 — Thesis: advisor's background notes
+
+The advisor asked for more background for readers who don't know GBTs or policy iteration, and for an overview of the spymasters' ideas in the intro.
+
+- Intro: the "PART 3" placeholder is replaced by an overview. All spymasters use a guesser model instead of LLM calls (11,145 candidate clues per turn), followed by one bullet per section (Gaussian + expected reward; GBT; win probability by policy iteration; history). It doesn't add the roadmap sentence about Background/Conclusion, which was declined earlier.
+- Section 4.3: a paragraph on how a GBT works (decision trees, boosting by fitting each new tree to the negative gradient, learning rate, nonlinear effects and interactions). The LightGBM paragraph now gives the settings from `codenames/listener_training.py::train`: learning rate 0.01, at most 127 leaves, 80% row and feature subsampling, L2 penalty 10, and early stopping after 100 rounds on 15% of the training boards. The paper's booster (`listener_gbt_fresh_split_plain_no_k_d0.6.txt`) has 2,933 trees. "gradient-boosted trees" is now "gradient-boosted decision trees" in 4.1.
+- Section 5: a paragraph defining policy, value, policy evaluation and policy improvement, with the exact single-agent guarantee and a statement that our two-player approximate version has none. Cites Howard 1960 and Sutton & Barto 2018 (new bib entries; notes in notes/related-work.md). In 5.2, fitting V_t is named as the evaluation step and maximizing W under V_t as the improvement step.
+- Terminology: "GBT" (gradient-boosted trees) is a standard name (Spark MLlib, TF Decision Forests; LightGBM's paper says "gradient boosting decision tree", GBDT). "Gradient-boosted forest" is not standard, so the name was kept.
+- Build: 10 pages (was 9; the bibliography spills onto page 10). No undefined references or citations, floats on their reference page or the next.
