@@ -161,7 +161,7 @@ def gaussian(out: Path, seed: int = 33) -> None:
         ax.plot([z[i]], [y_rest], "o", ms=2.6, color=COLOR[role[words[i]]], mec="white", mew=0.4, zorder=3,
                 alpha=0.9)
     ax.axvline(top_b, color="#333333", lw=0.6, ls=(0, (3, 2)), zorder=4)
-    ax.text(top_b + 0.15, 0.62, r"$\max_{b \in B}\, s(c, b)$", fontsize=7, va="bottom", ha="left")
+    ax.text(top_b + 0.15, 0.62, r"$\max_{w' \in B}\, s(c, w')$", fontsize=7, va="bottom", ha="left")
     ax.set_yticks([-k * gap for k in range(len(shown))] + [y_rest])
     ax.set_yticklabels([words[i].upper() for i in shown] + [f"{len(rest)} others"], fontsize=6.5)
     ax.tick_params(axis="y", length=0, pad=3)
@@ -169,7 +169,7 @@ def gaussian(out: Path, seed: int = 33) -> None:
     ax.set_ylim(y_rest - 0.5, 1.05)
     for s in ("top", "right", "left"):
         ax.spines[s].set_visible(False)
-    ax.set_xlabel(r"$s(c, x)$ for $c = $ DRANK", fontsize=7.5, labelpad=2)
+    ax.set_xlabel(r"$s(c, w)$ for $c = $ DRANK", fontsize=7.5, labelpad=2)
     ax.tick_params(axis="x", labelsize=6.5)
     handles = [plt.Line2D([], [], marker="o", ls="", ms=3.6, color=COLOR[k], mec="white", mew=0.5, label=lab)
                for k, lab in (("own", "ours"), ("opponent", "opponent"), ("neutral", "neutral"),
