@@ -8859,3 +8859,4 @@ The advisor asked for more background for readers who don't know GBTs or policy 
   - History-board caption: "greyed-out" → "grayed-out", matching "Gray values" in Table 5. The thesis_examples.py caption template was updated to the user's current caption, so regenerating doesn't revert it.
   - Team references were already consistent: "our team", "opposing team", "opponent", and "Sonnet as the opposing spymaster".
 - Intro rules, Turns item: the clue-format sentence now also says board words are written in small capitals (example WHALE, from the Figure 1 board).
+- The how-a-GBT-works paragraph moved from 4.3 to the end of 4.1 (user: background belongs where the GBT is introduced, and 4.3 is about our fit). It now says "a word's score" instead of f(c, w), which 4.3 defines, and says what the loss is (how badly the current scores fit the data). 4.3 is unchanged otherwise; floats still land on their reference pages.
