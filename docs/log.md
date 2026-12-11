@@ -8868,3 +8868,4 @@ The advisor asked for more background for readers who don't know GBTs or policy 
   - 4.3: the softmax is spelled out as "the j-th pick is w with probability proportional to exp(f(c, w)/τ_j), where a higher temperature τ_j makes the pick more random" (user wanted it brief, with the formula).
   - 4.4: McFadden R² "is 0 for a model no better than picking uniformly at random and 1 for a model that predicts every pick with certainty".
   - PMI was left unexpanded in Table 3. 10 pages; the feature and JEALOUS tables now land one page after their references.
+- 4.4: McFadden's R² formula moved to its own displayed line (R² = 1 − Σ log P(pick) / Σ log(1/|U_j|), as a fraction).
