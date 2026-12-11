@@ -8,8 +8,8 @@ server reads and nothing else -- notably NOT `cache/llm_store.db`, which is
 playing a game.
 
 No GPU anywhere: the listener is LightGBM and numpy. Measured on the
-development machine, a turn costs 0.8 s and the process peaks at 1.7 GB, so
-the real requirement is ~2 GB of free RAM.
+development machine, a GBT turn costs about 9 s and the server peaks at about
+4 GB once the paper models are loaded, so it needs ~5 GB of free RAM.
 
 **The bundle mirrors the repo's layout** (`codenames/`, `scripts/tools/`,
 `cache/`), so the same zip works two ways: unpacked on its own, or unpacked
@@ -188,7 +188,7 @@ Votes are appended to `cache/compare_votes.jsonl`; send that file back.
 ## What it needs
 
 - Python 3.11 or newer
-- About 2 GB of free RAM (the model peaks at 1.7 GB)
+- About 5 GB of free RAM (with the paper models loaded the server peaks at about 4 GB)
 - About 1.5 GB of disk once dependencies are installed
 - **No GPU.** The listener is LightGBM and numpy; the GPU path is a no-op.
 
