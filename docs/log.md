@@ -8890,3 +8890,12 @@ Expected: lower R² than on gpt-oss for both models, since everything was fit on
 So Sonnet's rankings are more predictable from word similarity than gpt-oss's, especially past the first pick. The GBT's lead over the Gaussian carries over, though it shrinks (+0.08 all picks on Sonnet, against +0.15 on gpt-oss).
 
 Ceiling repeats started: 300 positions with ≥ 4 words, 5 more answers each in shuffled word order (1,500 calls, ~$4.65). Backup `cache/backups/llm_store_2026-12-10_pre_sonnet_r2_repeats.db`.
+
+**Ceiling.** 300 positions with ≥ 4 words, each answered 6 times: the original plus 5 shuffled word orders. That was 1,517 calls, $4.65 estimated, no refusals. On these 300 positions, scoring every answer:
+
+    picks      Gaussian  GBT    ceiling low (LOO, α=0.1)  ceiling high (plug-in)
+    all        0.181     0.246  0.335                     0.903
+    pick 1     0.551     0.599  0.743                     0.899
+    picks 2+   0.097     0.166  0.242                     0.904
+
+Expected: a bracket tight enough to read on all picks. Found: only pick 1 is usable. For later picks, the 6 answers rarely share the same earlier picks, so the plug-in sees one sample per prefix (entropy 0) and the LOO falls back to near-uniform; the bracket 0.24–0.90 says little. For pick 1, Miller–Madow-corrected entropy gives a ceiling of **0.88** (plug-in 0.90). Sonnet's first pick matches its modal first pick 87% of the time, and all 6 answers agree on 63% of positions. So on the first pick the GBT (0.60) gets about two thirds of the way to the ceiling, and the Gaussian (0.55) a little less. Anthropic spend today: ~$1.50 match + $6.19 R² + $4.65 repeats ≈ $12.34.
