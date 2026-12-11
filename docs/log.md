@@ -8899,3 +8899,7 @@ Ceiling repeats started: 300 positions with ≥ 4 words, 5 more answers each in 
     picks 2+   0.097     0.166  0.242                     0.904
 
 Expected: a bracket tight enough to read on all picks. Found: only pick 1 is usable. For later picks, the 6 answers rarely share the same earlier picks, so the plug-in sees one sample per prefix (entropy 0) and the LOO falls back to near-uniform; the bracket 0.24–0.90 says little. For pick 1, Miller–Madow-corrected entropy gives a ceiling of **0.88** (plug-in 0.90). Sonnet's first pick matches its modal first pick 87% of the time, and all 6 answers agree on 63% of positions. So on the first pick the GBT (0.60) gets about two thirds of the way to the ceiling, and the Gaussian (0.55) a little less. Anthropic spend today: ~$1.50 match + $6.19 R² + $4.65 repeats ≈ $12.34.
+
+## 2026-12-10 — Thesis: Sonnet R² and the both-teams history number
+
+User's decision: the paper's R² is now Sonnet's (Section 4.5: Gaussian 0.16 all picks / 0.54 first pick, GBT 0.24 / 0.60, on the 1,997 test-word positions); the gpt-oss R² is removed. Section 6.3 reports both Sonnet matches: 63.5% with the history guesser on our team only, then 63.0% [56.5, 69.5] with it on both teams (paired +2.5 [−4.0, 9.0] against the Section 5 spymaster), called the fairer comparison. The abstract, the conclusion and the summary table use 63.0%. The noise ceiling is not in the paper.
