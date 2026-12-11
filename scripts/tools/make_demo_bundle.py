@@ -63,7 +63,17 @@ CACHE_FILES = [
     # Optional: the assoc booster (Association-feature listener) and, with it,
     # pick_index_lookahead_listener's pick-index booster and reply offsets.
     "listener_gbt_assoc_features.txt", "listener_gbt_pick_indexassoc_depth9.txt", "reply_offset_pick_index.npz",
+    # The thesis's four spymasters (the "Paper models only" menu): the
+    # online-words clue stats, the GBT and its feature tables, and V_4.
+    "clue_stats_online.npz", "clue_stats_online_meta.json", "extra_sims_online.npz", "text_sims.npz",
+    "word_kind.npz", "listener_gbt_fresh_split.txt", "listener_gbt_fresh_split.meta.json",
+    "policy_iteration/gbt/V_round4.npz",
 ]
+
+# Files outside cache/ that the play path reads and a bundle unpacked on its
+# own would lack: the registry's config, and the online game's word list
+# (data/ is gitignored, so a clone lacks it too).
+EXTRA_FILES = ["configs/spymasters.json", "data/word_packs/codenames_online.txt"]
 
 REQUIREMENTS = """\
 # The play path only. The full project also needs gensim, matplotlib,
@@ -135,7 +145,7 @@ project installed (`pip install -e .`).
 If the clone is newer than the bundle, take only the data, so the bundle's
 older code does not overwrite it:
 
-    unzip codenames-demo.zip 'cache/*' -d path/to/CodenamesAI
+    unzip codenames-demo.zip 'cache/*' 'data/*' -d path/to/CodenamesAI
 
 First run builds a virtual environment and installs dependencies, which takes
 a few minutes (torch is a large download). After that it starts in seconds and
@@ -146,13 +156,15 @@ to disable the k=1 similarity tiebreak.
 
 ## Choosing the spymaster
 
-The game page has a menu of every model whose files are in `cache/`. It
-starts on the current best model, "Win probability + overpromise 1, strict,
-V without ties, floored"; the incumbent is "Incumbent (association-profile listener)".
-The others are the stop listeners and the overpromise variants (penalty 0.5
-or 1, loose or strict). The stop and overpromise models take 3-4 s a clue.
-The choice applies from the next clue, so you can switch mid-game and
-compare. Start on another with `./start.sh --spymaster assoc_profile`.
+The game page has a menu of every model whose files are in `cache/`. With
+"Paper models only" ticked (the default) it lists the thesis's four:
+the Gaussian spymaster (Section 3), the GBT spymaster (Section 4), the GBT
+spymaster + policy iteration (Section 5) and the history spymaster
+(Section 6). The Gaussian takes well under a second a clue, the GBT ones
+about 9 s. Untick it for the older models. The choice applies from the next
+clue, so you can switch mid-game and compare. Start on one with
+`./start.sh --spymaster paper_history` (or paper_expected_words_1.5,
+paper_gbt, paper_gbt_win_value).
 
 ## The blind study
 
@@ -217,6 +229,9 @@ def main() -> None:
     shutil.copy2(PROJECT_ROOT / "scripts" / "tools" / "play_server.py", tools / "play_server.py")
     shutil.copy2(PROJECT_ROOT / "scripts" / "tools" / "analyze_human_eval.py", tools / "analyze_human_eval.py")
     shutil.copytree(PROJECT_ROOT / "scripts" / "tools" / "webplay", tools / "webplay", dirs_exist_ok=True)
+    for name in EXTRA_FILES:
+        (out / name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copy2(PROJECT_ROOT / name, out / name)
 
     total, missing = 0, []
     for name in CACHE_FILES:
@@ -226,6 +241,7 @@ def main() -> None:
         if not src.exists():
             missing.append(name)
             continue
+        (out / "cache" / name).parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(src, out / "cache" / name)
         total += src.stat().st_size
 
