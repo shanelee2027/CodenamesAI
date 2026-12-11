@@ -8869,3 +8869,9 @@ The advisor asked for more background for readers who don't know GBTs or policy 
   - 4.4: McFadden R² "is 0 for a model no better than picking uniformly at random and 1 for a model that predicts every pick with certainty".
   - PMI was left unexpanded in Table 3. 10 pages; the feature and JEALOUS tables now land one page after their references.
 - 4.4: McFadden's R² formula moved to its own displayed line (R² = 1 − Σ log P(pick) / Σ log(1/|U_j|), as a fraction).
+
+## 2026-12-10 — History spymaster vs the Sonnet spymaster, history guesser on both teams
+
+User's question: is 63.5% (history guesser on our team only) misleading as the paper's history number? A fair match gives the same guesser to both teams. Run: gbt_clear_spot_plus_one vs sonnet_spymaster, `clearplusone:order=rank:anthropic:claude-sonnet-5-5:medium` on both teams, seeds 0-99 of the test words, both seatings, full search. Label `clearspot-full-vs-sonnet-bothplusone-test-p1`, backup `cache/backups/llm_store_2026-12-10_pre_clearspot-full-vs-sonnet-bothplusone-test-p1.db`, pilot 2 boards, then 100 boards in 25 min, ~$1.50 estimated (378 new Sonnet calls, many from cache).
+
+Expected: a little below 63.5%, since Sonnet's team now also gets the +1. Found: **63.0% [56.5, 69.5]**, both seatings won 39 and lost 13. Mean k 2.42 against 2.35, own words per clue 1.97 against 1.88, assassin 7.5% against 10.0%. Each team took the +1 64 times: ours 46 own / 10 neutral / 6 opponent / 2 assassin, Sonnet's 44 / 11 / 7 / 2. Paired by board: −0.5 points [−5.0, +4.0] against the one-sided 63.5%, and +2.5 [−4.0, +9.0] against gbt_win_value's 60.5% (plain guessers). So the guesser asymmetry in the 63.5% figure was worth about nothing, and the like-for-like number is 63.0%.

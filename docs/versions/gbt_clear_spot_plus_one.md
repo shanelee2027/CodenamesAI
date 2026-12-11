@@ -110,3 +110,10 @@ opponent 9, assassin 3): 57 at the end, 28 before the new clue's 2nd pick,
 Thus, given a guesser that goes back, planning for it is worth about one
 point with gpt-oss, as the indirect comparison suggested (+0.8), and not
 separable from zero at 300 boards.
+
+**Against the Sonnet spymaster, +1 guesser on both teams** (2026-12-10, label
+`clearspot-full-vs-sonnet-bothplusone-test-p1`): as above, but Sonnet's team
+also uses `clearplusone:order=rank` with Sonnet, so only the spymasters differ.
+**63.0% [56.5, 69.5]**; both seatings won 39, lost 13. Each team took the +1
+64 times (own 46 ours, 44 Sonnet's). Paired by board: −0.5 points [−5.0, +4.0]
+against the one-sided 63.5%, +2.5 [−4.0, +9.0] against gbt_win_value's 60.5%.
