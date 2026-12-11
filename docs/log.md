@@ -8875,3 +8875,18 @@ The advisor asked for more background for readers who don't know GBTs or policy 
 User's question: is 63.5% (history guesser on our team only) misleading as the paper's history number? A fair match gives the same guesser to both teams. Run: gbt_clear_spot_plus_one vs sonnet_spymaster, `clearplusone:order=rank:anthropic:claude-sonnet-5-5:medium` on both teams, seeds 0-99 of the test words, both seatings, full search. Label `clearspot-full-vs-sonnet-bothplusone-test-p1`, backup `cache/backups/llm_store_2026-12-10_pre_clearspot-full-vs-sonnet-bothplusone-test-p1.db`, pilot 2 boards, then 100 boards in 25 min, ~$1.50 estimated (378 new Sonnet calls, many from cache).
 
 Expected: a little below 63.5%, since Sonnet's team now also gets the +1. Found: **63.0% [56.5, 69.5]**, both seatings won 39 and lost 13. Mean k 2.42 against 2.35, own words per clue 1.97 against 1.88, assassin 7.5% against 10.0%. Each team took the +1 64 times: ours 46 own / 10 neutral / 6 opponent / 2 assassin, Sonnet's 44 / 11 / 7 / 2. Paired by board: −0.5 points [−5.0, +4.0] against the one-sided 63.5%, and +2.5 [−4.0, +9.0] against gbt_win_value's 60.5% (plain guessers). So the guesser asymmetry in the 63.5% figure was worth about nothing, and the like-for-like number is 63.0%.
+
+## 2026-12-10 — McFadden R² on Sonnet's rankings of the test positions
+
+User's request: Section 4's R² is on gpt-oss; measure it on Sonnet, then estimate a noise ceiling. New script `scripts/tools/sonnet_r2.py` (evaluation only; the GBT's trees and temperatures and the Gaussian's σ = 1.5 all stay as fitted on gpt-oss). Sonnet 5.5 medium, the games' guesser prompt, the 1,997 "plain test" positions in gpt-oss's word order; the scored picks are Sonnet's first min(k, n − 1). Backup `cache/backups/llm_store_2026-12-10_pre_sonnet_r2.db`. 2,011 calls in ~17 min, $6.19 estimated, no refusals.
+
+Expected: lower R² than on gpt-oss for both models, since everything was fit on gpt-oss. Found: **higher** for both, on the same 10,850 choice events (95% bootstrap over positions):
+
+    picks        Sonnet: Gaussian   GBT        gpt-oss: Gaussian   GBT
+    all          0.158              0.238               0.052       0.202
+    pick 1       0.537              0.604               0.463       0.573
+    picks 2+     0.073              0.156              −0.041       0.118
+
+So Sonnet's rankings are more predictable from word similarity than gpt-oss's, especially past the first pick. The GBT's lead over the Gaussian carries over, though it shrinks (+0.08 all picks on Sonnet, against +0.15 on gpt-oss).
+
+Ceiling repeats started: 300 positions with ≥ 4 words, 5 more answers each in shuffled word order (1,500 calls, ~$4.65). Backup `cache/backups/llm_store_2026-12-10_pre_sonnet_r2_repeats.db`.
