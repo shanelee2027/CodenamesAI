@@ -381,19 +381,20 @@ SPYMASTERS.update({f"{k}_online": _online_twin(SPYMASTERS[k]) for k in ONLINE_TW
 PAPER_PARAMS = {"clue_stats_stem": "clue_stats_online", "max_number": None, "prefilter": 1000}
 SPYMASTERS.update({
     "paper_expected_words_1.5": {
-        "label": "Paper: expected reward, sigma 1.5 (Section 3)", "paper": True,
+        "label": "Paper: Gaussian spymaster (Section 3)", "paper": True,
         "registry": "expected_words", "overrides": {**PAPER_PARAMS, "sigma": 1.5},
         "model": "clue_stats_online.npz", "score_is": "net_words",
         "about": "The Gaussian spymaster with sigma = 1.5, the winner of the round robin: the clue and number "
                  "with the highest expected reward (+1, -0.2, -1, -10). The value shown is that reward."},
     "paper_policy_iteration_2.02": {
-        "label": "Paper: policy iteration, sigma 2.02 (Section 4)", "paper": True,
+        "label": "Gaussian spymaster + policy iteration, sigma 2.02",
         "registry": "gaussian_win_value", "overrides": {**PAPER_PARAMS, "sigma": 2.02},
         "model": "clue_stats_online.npz", "needs": ["policy_iteration/V_round4.npz"], "score_is": "win",
         "about": "The Gaussian spymaster with the fitted sigma = 2.02, choosing the clue and number with the "
-                 "highest probability of winning W(c, k) under V_4 from policy iteration. The value shown is W."},
+                 "highest probability of winning W(c, k) under V_4 from policy iteration. Not in the paper. "
+                 "The value shown is W."},
     "paper_policy_iteration_shrink300_2": {
-        "label": "Policy iteration, V shrunk to logistic (m = 300), sigma 2", "paper": True,
+        "label": "Policy iteration, V shrunk to logistic (m = 300), sigma 2",
         "registry": "gaussian_win_value",
         "overrides": {**PAPER_PARAMS, "sigma": 2.0,
                       "value_path": "cache/policy_iteration/shrink300_g2_s2/V_round4.npz"},
@@ -430,7 +431,7 @@ SPYMASTERS.update({
     # The same model plus the +1 after a slip; it reads the page's clue
     # history (codenames/spymasters/gbt_slip_recovery.py).
     "gbt_slip_recovery": {
-        "label": "GBT + policy iteration + slip recovery (history-aware)", "paper": True, "listener": True,
+        "label": "GBT + policy iteration + slip recovery (history-aware)", "listener": True,
         "registry": "gbt_slip_recovery", "overrides": {}, "score_is": "win",
         "model": "listener_gbt_fresh_split.txt",
         "needs": ["listener_gbt_fresh_split.meta.json", "policy_iteration/gbt/V_round4.npz"],
@@ -441,7 +442,7 @@ SPYMASTERS.update({
     # The +1 on the old clue's next word, when the guesser is sure of it
     # (codenames/spymasters/gbt_confident_plus_one.py).
     "gbt_confident_plus_one": {
-        "label": "GBT + policy iteration + confident +1 (history-aware)", "paper": True, "listener": True,
+        "label": "GBT + policy iteration + confident +1 (history-aware)", "listener": True,
         "registry": "gbt_confident_plus_one", "overrides": {}, "score_is": "win",
         "model": "listener_gbt_fresh_split.txt",
         "needs": ["listener_gbt_fresh_split.meta.json", "policy_iteration/gbt/V_round4.npz"],
@@ -450,8 +451,22 @@ SPYMASTERS.update({
                  "If the top word's probability is at least 0.5, it assumes the guesser goes back with the +1 "
                  "after a clean turn, on a word drawn from that softmax, and counts that in W. So it may clue other "
                  "words and leave that one to the +1. Not in the paper. The value shown is W with the +1."},
+    # The paper's history spymaster (Section 6): the +1 predicted from the
+    # clear-set model, reading the page's clue history
+    # (codenames/spymasters/gbt_clear_spot_plus_one.py).
+    "paper_history": {
+        "label": "Paper: history spymaster (Section 6)", "paper": True, "listener": True,
+        "registry": "gbt_clear_spot_plus_one", "overrides": {}, "score_is": "win",
+        "model": "listener_gbt_fresh_split.txt",
+        "needs": ["listener_gbt_fresh_split.meta.json", "policy_iteration/gbt/V_round4.npz"],
+        "about": "The GBT spymaster + policy iteration, reading the game's history. When our last turn ended on "
+                 "a wrong guess, it predicts whether the guesser goes back to a word of that clue with the extra "
+                 "guess (each leftover word called clear with probability sigmoid(alpha f + beta), fitted on "
+                 "gpt-oss), and which one, and counts that guess in W. So it may clue other words and leave that "
+                 "one to the extra guess. Assumes the guesser goes back whenever the old clue clearly points at "
+                 "a word left. The value shown is W with the extra guess."},
     "gbt_blind_spot_plus_one": {
-        "label": "GBT + policy iteration + blind-spot +1 (history-aware)", "paper": True, "listener": True,
+        "label": "GBT + policy iteration + blind-spot +1 (history-aware)", "listener": True,
         "registry": "gbt_blind_spot_plus_one", "overrides": {"blind_rate": 0.1}, "score_is": "win",
         "model": "listener_gbt_fresh_split.txt",
         "needs": ["listener_gbt_fresh_split.meta.json", "policy_iteration/gbt/V_round4.npz"],
