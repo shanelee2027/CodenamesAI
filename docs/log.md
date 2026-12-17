@@ -8915,3 +8915,7 @@ User's request: host the game for a presentation through Cloudflare, with the "P
 ## 2026-12-17 — CPSC 4900 submission pages
 
 At the user's request, the course's index.html template filled in, in `cache/zoo_submission/` (gitignored: it holds the thesis PDF, whose repo is private): index.html (title, name, advisor, the paper's abstract, relative links), report.pdf (the thesis built from codenames-thesis b96ddee), proposal.html (docs/project-proposal.txt as HTML), poster.pdf (poster/poster.pptx of 2026-12-06 through LibreOffice, as presented: 60.5% and the poster's own R² numbers), demo.html (how the play server runs; no permanent hosting). The paper's abstract is 155 words, short of the 250-300 the Zoo abstract script asks for.
+
+## 2026-12-17 — README rewritten around the thesis
+
+At the user's request. The old README described the September models (learned_listener as the incumbent, the challengers, the frozen suite not yet run) and Sonnet 5 guesser specs. The new one: what the project is and the gpt-oss/Sonnet split; the paper's four spymasters with their registry names and Sonnet win rates (63.0% for history, both teams on the history guesser); Sonnet R²; setup; the play server's paper menu; the reproduction steps (collect_listener_data, train_fresh_split_listener, gbt_policy_iteration, the history match's run_two_team_arena command, sonnet_r2, thesis_examples); guesser specs; layout; docs, with the September design docs marked as such.
